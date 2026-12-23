@@ -1,4 +1,4 @@
-import type { Route } from "./+types/paystack.webhooks.checkout";
+import type { Route } from "./+types/paystack.webhook";
 import type {
   PaystackChargeEventData,
   PaystackSubscriptionEventData,

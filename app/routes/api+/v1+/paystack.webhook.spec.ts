@@ -3,7 +3,7 @@ import { createId } from "@paralleldrive/cuid2";
 import { HttpResponse, http } from "msw";
 import { describe, expect, onTestFinished, test } from "vitest";
 
-import { action } from "./paystack.webhooks.checkout";
+import { action } from "./paystack.webhook";
 import { priceLookupKeysByTierAndInterval } from "~/features/billing/billing-constants";
 import { createPopulatedSubscriptionWithPlan } from "~/features/billing/billing-factories.server";
 import { createPopulatedOrganization } from "~/features/organizations/organizations-factories.server";
@@ -21,8 +21,8 @@ import {
 } from "~/test/test-utils";
 import { prisma } from "~/utils/database.server";
 
-const url = "http://localhost:3000/api/v1/paystack/webhooks/checkout";
-const pattern = "/api/v1/paystack/webhooks/checkout";
+const url = "http://localhost:3000/api/v1/paystack/webhook";
+const pattern = "/api/v1/paystack/webhook";
 
 async function sendRequest(request: Request) {
   const params = {};
@@ -110,7 +110,7 @@ async function readPayment(paymentId: string) {
   return await prisma.payment.findUniqueOrThrow({ where: { id: paymentId } });
 }
 
-describe("/api/v1/paystack/webhooks/checkout route action", () => {
+describe("/api/v1/paystack/webhook route action", () => {
   test("given: a charge.success whose verified amount matches the payment, should: mark it succeeded", async () => {
     const { payment, reference } = await setupPendingPaystackPayment();
     mockVerifiedTransaction({ amount: 2550, currency: "NGN" });
