@@ -12,7 +12,7 @@ import { createPopulatedOrganizationEmailInviteLink } from "~/features/organizat
 import type { UserAccount } from "~/generated/client";
 import { auth0Handlers } from "~/test/mocks/handlers/auth0";
 import { cloudinaryHandlers } from "~/test/mocks/handlers/cloudinary";
-import { stripeHandlers } from "~/test/mocks/handlers/stripe";
+import { paystackHandlers } from "~/test/mocks/handlers/paystack";
 import { setupMockServerLifecycle } from "~/test/msw-test-utils";
 import { setupUserWithOrgAndAddAsMember } from "~/test/server-test-utils";
 import {
@@ -94,7 +94,7 @@ async function setup() {
 setupMockServerLifecycle(
   ...auth0Handlers,
   ...cloudinaryHandlers,
-  ...stripeHandlers,
+  ...paystackHandlers,
 );
 
 describe("/organizations/email-invite route action", () => {

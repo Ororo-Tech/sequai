@@ -303,7 +303,7 @@ describe("workflows routes", () => {
         bankAccountName: " Mascot N Momentz ",
         bankAccountNumber: "0123456789",
         bankName: "GTBank",
-        paymentOptions: ["stripe", "bankTransfer", "bankTransfer"],
+        paymentOptions: ["paystack", "bankTransfer"],
       }),
     );
 
@@ -324,7 +324,7 @@ describe("workflows routes", () => {
       bankAccountName: "Mascot N Momentz",
       bankAccountNumber: "0123456789",
       bankName: "GTBank",
-      paymentOptions: ["bankTransfer", "stripe"],
+      paymentOptions: ["bankTransfer", "paystack"],
     });
   });
 

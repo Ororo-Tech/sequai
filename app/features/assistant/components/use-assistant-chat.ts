@@ -16,6 +16,7 @@ export type ChatErrorCode =
   | "tooManySteps"
   | "unavailable"
   | "dailyLimit"
+  | "planLimit"
   | "notConfigured"
   | "conversationNotFound"
   | "generic";

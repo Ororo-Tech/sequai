@@ -3,40 +3,34 @@ import { z } from "zod";
 
 import { organizationMembershipContext } from "../organizations/organizations-middleware.server";
 import { updateOrganizationInDatabaseById } from "../organizations/organizations-model.server";
+import { startSubscriptionCheckout } from "./billing-checkout.server";
 import {
   CANCEL_SUBSCRIPTION_INTENT,
-  KEEP_CURRENT_SUBSCRIPTION_INTENT,
+  MANAGE_PAYMENT_METHOD_INTENT,
   OPEN_CHECKOUT_SESSION_INTENT,
   RESUME_SUBSCRIPTION_INTENT,
   SWITCH_SUBSCRIPTION_INTENT,
   UPDATE_BILLING_EMAIL_INTENT,
-  VIEW_INVOICES_INTENT,
 } from "./billing-constants";
 import { extractBaseUrl } from "./billing-helpers.server";
+import { retrieveBillingPlanFromDatabaseByLookupKey } from "./billing-plans-model.server";
 import {
   cancelSubscriptionSchema,
-  keepCurrentSubscriptionSchema,
+  managePaymentMethodSchema,
   openCustomerCheckoutSessionSchema,
   resumeSubscriptionSchema,
   switchSubscriptionSchema,
   updateBillingEmailSchema,
-  viewInvoicesSchema,
 } from "./billing-schemas";
 import {
-  createStripeCancelSubscriptionSession,
-  createStripeCheckoutSession,
-  createStripeCustomerPortalSession,
-  createStripeSwitchPlanSession,
-  keepCurrentSubscription,
-  resumeStripeSubscription,
-  updateStripeCustomer,
-} from "./stripe-helpers.server";
+  createPaystackManageLink,
+  disablePaystackSubscription,
+  enablePaystackSubscription,
+} from "./paystack-billing.server";
 import {
-  retrieveStripePriceFromDatabaseByLookupKey,
-  retrieveStripePriceWithProductFromDatabaseByLookupKey,
-} from "./stripe-prices-model.server";
-import { updateStripeSubscriptionInDatabaseById } from "./stripe-subscription-model.server";
-import { deleteStripeSubscriptionScheduleFromDatabaseById } from "./stripe-subscription-schedule-model.server";
+  retrieveLatestSubscriptionByOrganizationId,
+  updateSubscriptionInDatabaseById,
+} from "./subscriptions-model.server";
 import type { Route } from ".react-router/types/app/routes/_authenticated-routes+/organizations_+/$organizationSlug+/settings+/+types/billing";
 import { getInstance } from "~/features/localization/i18next-middleware.server";
 import { OrganizationMembershipRole } from "~/generated/client";
@@ -49,19 +43,14 @@ import { validateFormData } from "~/utils/validate-form-data.server";
 
 const schema = z.discriminatedUnion("intent", [
   cancelSubscriptionSchema,
-  keepCurrentSubscriptionSchema,
+  managePaymentMethodSchema,
   openCustomerCheckoutSessionSchema,
   resumeSubscriptionSchema,
   switchSubscriptionSchema,
   updateBillingEmailSchema,
-  viewInvoicesSchema,
 ]);
 
-export async function billingAction({
-  context,
-  params,
-  request,
-}: Route.ActionArgs) {
+export async function billingAction({ context, request }: Route.ActionArgs) {
   try {
     const { organization, headers, role, user } = context.get(
       organizationMembershipContext,
@@ -82,44 +71,34 @@ export async function billingAction({
 
     const baseUrl = extractBaseUrl(requestToUrl(request));
 
+    // The subscription the organization is on, unless it has ended.
+    const currentSubscription = organization.subscriptions[0];
+    const liveSubscription =
+      currentSubscription && currentSubscription.status !== "cancelled"
+        ? currentSubscription
+        : undefined;
+    // Paystack has to bill an email address.
+    const customerEmail = organization.billingEmail || user.email;
+
     switch (body.intent) {
       case CANCEL_SUBSCRIPTION_INTENT: {
-        if (!organization.stripeCustomerId) {
-          throw new Error("Organization has no Stripe customer ID");
+        if (!liveSubscription) {
+          throw new Error("Organization has no active subscription");
         }
 
-        if (!organization.stripeSubscriptions[0]) {
-          throw new Error("Organization has no Stripe subscriptions");
-        }
-
-        const cancelSession = await createStripeCancelSubscriptionSession({
-          baseUrl,
-          customerId: organization.stripeCustomerId,
-          organizationSlug: params.organizationSlug,
-          subscriptionId: organization.stripeSubscriptions[0].stripeId,
+        // It stays paid for until the end of the current period.
+        await disablePaystackSubscription({
+          code: liveSubscription.id,
+          token: liveSubscription.emailToken,
         });
-
-        return redirect(cancelSession.url);
-      }
-
-      case KEEP_CURRENT_SUBSCRIPTION_INTENT: {
-        const currentSubscription = organization.stripeSubscriptions[0];
-
-        if (!currentSubscription) {
-          throw new Error("Organization has no Stripe subscriptions");
-        }
-
-        if (currentSubscription.schedule) {
-          const schedule = await keepCurrentSubscription(
-            currentSubscription.schedule.stripeId,
-          );
-
-          await deleteStripeSubscriptionScheduleFromDatabaseById(schedule.id);
-        }
+        await updateSubscriptionInDatabaseById({
+          id: liveSubscription.id,
+          subscription: { status: "non_renewing" },
+        });
 
         const toast = await createToastHeaders({
           title: i18n.t(
-            "billing:billingPage.pendingDowngradeBanner.successTitle",
+            "billing:billingPage.cancelSubscriptionModal.successTitle",
           ),
           type: "success",
         });
@@ -131,60 +110,51 @@ export async function billingAction({
       }
 
       case OPEN_CHECKOUT_SESSION_INTENT: {
-        if (organization.stripeSubscriptions[0]) {
+        if (liveSubscription) {
           return conflict();
         }
 
-        const price =
-          await retrieveStripePriceWithProductFromDatabaseByLookupKey(
-            body.lookupKey,
-          );
+        const plan = await retrieveBillingPlanFromDatabaseByLookupKey(
+          body.lookupKey,
+        );
 
-        if (!price) {
-          throw new Error("Price not found");
+        if (!plan?.active) {
+          throw new Error("Plan not found");
         }
 
-        if (organization._count.memberships > price.product.maxSeats) {
+        if (organization._count.memberships > plan.maxSeats) {
           return conflict();
         }
 
-        const checkoutSession = await createStripeCheckoutSession({
+        const checkoutUrl = await startSubscriptionCheckout({
           baseUrl,
-          customerEmail: organization.billingEmail,
-          customerId: organization.stripeCustomerId,
+          customerEmail,
           organizationId: organization.id,
           organizationSlug: organization.slug,
-          priceId: price.stripeId,
+          plan,
           purchasedById: user.id,
-          seatsUsed: organization._count.memberships,
         });
 
-        // biome-ignore lint/style/noNonNullAssertion: Checkout sessions always have a URL
-        return redirect(checkoutSession.url!);
+        return redirect(checkoutUrl);
       }
 
       case RESUME_SUBSCRIPTION_INTENT: {
-        const currentSubscription = organization.stripeSubscriptions[0];
-
-        if (!currentSubscription) {
-          throw new Error("Organization has no Stripe subscriptions");
-        }
-
-        if (!organization.stripeSubscriptions[0]) {
-          throw new Error("Organization has no Stripe subscriptions");
-        }
-
-        const subscription = await resumeStripeSubscription(
-          organization.stripeSubscriptions[0].stripeId,
+        const subscription = await retrieveLatestSubscriptionByOrganizationId(
+          organization.id,
         );
 
-        if (
-          subscription.cancel_at_period_end !==
-          currentSubscription.cancelAtPeriodEnd
-        ) {
-          await updateStripeSubscriptionInDatabaseById({
+        if (!subscription || subscription.status === "cancelled") {
+          throw new Error("Organization has no subscription to resume");
+        }
+
+        if (subscription.status === "non_renewing") {
+          await enablePaystackSubscription({
+            code: subscription.id,
+            token: subscription.emailToken,
+          });
+          await updateSubscriptionInDatabaseById({
             id: subscription.id,
-            subscription: { cancelAtPeriodEnd: false },
+            subscription: { status: "active" },
           });
         }
 
@@ -202,52 +172,43 @@ export async function billingAction({
       }
 
       case SWITCH_SUBSCRIPTION_INTENT: {
-        if (!organization.stripeCustomerId) {
-          throw new Error("Organization has no Stripe customer ID");
+        if (!liveSubscription) {
+          throw new Error("Organization has no active subscription");
         }
 
-        if (!organization.stripeSubscriptions[0]) {
-          throw new Error("Organization has no Stripe subscriptions");
-        }
-
-        const price = await retrieveStripePriceFromDatabaseByLookupKey(
+        const plan = await retrieveBillingPlanFromDatabaseByLookupKey(
           body.lookupKey,
         );
 
-        if (!price) {
-          return badRequest({ message: "Price not found" });
+        if (!plan?.active) {
+          return badRequest({ message: "Plan not found" });
         }
 
-        if (!organization.stripeSubscriptions[0].items[0]) {
-          throw new Error("Organization has no Stripe subscription items");
+        if (plan.id === liveSubscription.planId) {
+          return conflict();
         }
 
-        const portalSession = await createStripeSwitchPlanSession({
+        if (organization._count.memberships > plan.maxSeats) {
+          return conflict();
+        }
+
+        // Paystack can't move a subscription to another plan: the new plan is
+        // paid for now, and the old subscription stops once it starts.
+        const checkoutUrl = await startSubscriptionCheckout({
           baseUrl,
-          customerId: organization.stripeCustomerId,
-          newPriceId: price.stripeId,
-          organizationSlug: params.organizationSlug,
-          quantity: organization._count.memberships,
-          subscriptionId: organization.stripeSubscriptions[0].stripeId,
-          subscriptionItemId:
-            organization.stripeSubscriptions[0].items[0].stripeId,
+          customerEmail,
+          organizationId: organization.id,
+          organizationSlug: organization.slug,
+          plan,
+          purchasedById: user.id,
+          replacesSubscriptionId: liveSubscription.id,
         });
 
-        return redirect(portalSession.url);
+        return redirect(checkoutUrl);
       }
 
       case UPDATE_BILLING_EMAIL_INTENT: {
-        if (!organization.stripeCustomerId) {
-          throw new Error("Organization has no Stripe customer ID");
-        }
-
         if (body.billingEmail !== organization.billingEmail) {
-          await updateStripeCustomer({
-            customerEmail: body.billingEmail,
-            customerId: organization.stripeCustomerId,
-            customerName: organization.name,
-          });
-
           await updateOrganizationInDatabaseById({
             id: organization.id,
             organization: { billingEmail: body.billingEmail },
@@ -267,18 +228,14 @@ export async function billingAction({
         );
       }
 
-      case VIEW_INVOICES_INTENT: {
-        if (!organization.stripeCustomerId) {
-          throw new Error("Organization has no Stripe customer ID");
+      case MANAGE_PAYMENT_METHOD_INTENT: {
+        if (!currentSubscription) {
+          throw new Error("Organization has no subscription");
         }
 
-        const portalSession = await createStripeCustomerPortalSession({
-          baseUrl,
-          customerId: organization.stripeCustomerId,
-          organizationSlug: params.organizationSlug,
-        });
+        const link = await createPaystackManageLink(currentSubscription.id);
 
-        return redirect(portalSession.url);
+        return redirect(link);
       }
     }
   } catch (error) {

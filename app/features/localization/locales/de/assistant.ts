@@ -189,6 +189,12 @@ export default {
     },
     title: "Wobei kann ich helfen?",
   },
+  upgrade: {
+    button: "Pläne ansehen",
+    description:
+      "Der Assistent entwirft Dokumente, beantwortet Fragen zu deinen Verkäufen und richtet Dinge für dich ein. Er gehört zu den Plänen Team und Company und zur kostenlosen Testphase.",
+    title: "Der Assistent gehört zu den Plänen Team und Company",
+  },
   errors: {
     conversationNotFound:
       "Dieser Chat wurde nicht gefunden. Starte einen neuen.",
@@ -197,6 +203,7 @@ export default {
     generic: "Etwas ist schiefgelaufen. Versuch es noch einmal.",
     notConfigured:
       "Der Assistent ist auf diesem Server noch nicht eingerichtet.",
+    planLimit: "Der Assistent gehört zu den Plänen Team und Company.",
     refused: "Dabei kann ich nicht helfen.",
     tooManySteps:
       "Das waren mehr Schritte, als ich auf einmal machen kann. Sag mir, was noch fehlt, dann mache ich weiter.",

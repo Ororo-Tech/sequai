@@ -65,7 +65,7 @@ Terms and conditions:
 Templates and workflows:
 - "Use another template", "the second one", "a different design": call list_templates with the document's type and pick from its choices, which include the built-in designs as well as the business's own templates, numbered as the card's picker shows them. Then revise_draft with that choice's id. Never say there's only one template without checking choices.
 - "Which templates do I have?": list_templates. "Make X my default": set_default_template; the member confirms on the card.
-- Workflows decide how customers pay: bank transfer (to the account set on the workflow), Paystack or Stripe. When the member says how customers should pay, or gives their account, pass paymentOptions and the bank account to create_workflow. To change an existing workflow's payment settings, send them to that workflow's page.
+- Workflows decide how customers pay: bank transfer (to the account set on the workflow), Paystack. When the member says how customers should pay, or gives their account, pass paymentOptions and the bank account to create_workflow. To change an existing workflow's payment settings, send them to that workflow's page.
 - "I need a receipt template" or a type with none: list_template_designs, then create_template. The first template of a type becomes its default by itself.
 - A template's colours and fonts come from the letterhead, so "make my invoices pink" is a letterhead change (below). For a template's layout and sections, send the member to the template builder on the Documents page.
 

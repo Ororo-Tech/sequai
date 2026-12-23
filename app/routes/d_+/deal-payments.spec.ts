@@ -14,7 +14,6 @@ import {
 import type { DealLineItem } from "~/features/deals/deal-items";
 import { createDealShareToken } from "~/features/deals/deal-share-link.server";
 import { getDashboardData } from "~/features/organizations/dashboard/dashboard-helpers.server";
-import { handleStripePaymentIntentSucceeded } from "~/features/payments/stripe-payment-webhook.server";
 import type { WorkflowSampleKey } from "~/features/workflows/workflow-samples";
 import { WORKFLOW_SAMPLES } from "~/features/workflows/workflow-samples";
 import { saveWorkflowWithStepsToDatabase } from "~/features/workflows/workflows-model.server";
@@ -168,17 +167,6 @@ async function sendPaystackWebhook(reference: string) {
   });
 }
 
-function stripePaymentIntent(metadata: Record<string, string>, amount = total) {
-  return {
-    amount,
-    currency: "ngn",
-    customer: null,
-    id: `pi_${crypto.randomUUID()}`,
-    metadata,
-    receipt_email: null,
-  } as never;
-}
-
 function loadSteps(dealId: string) {
   return prisma.dealStep.findMany({
     include: { document: true },
@@ -236,52 +224,6 @@ describe("deal payments", () => {
     expect(notification.content).toMatchObject({
       text: expect.stringContaining("paid ₦107,500.00 online"),
     });
-  });
-
-  test("given: a Stripe payment for the deal, should: record it once and complete the step", async () => {
-    const { deal, paymentStep, organization } =
-      await setupDealAwaitingPayment();
-    const pi = stripePaymentIntent({
-      dealId: deal.id,
-      dealStepId: paymentStep?.id ?? "",
-      organizationId: organization.id,
-      source: "deal_payment",
-    });
-
-    await handleStripePaymentIntentSucceeded(pi);
-    await handleStripePaymentIntentSucceeded(pi);
-
-    const payments = await prisma.payment.findMany({
-      where: { dealId: deal.id },
-    });
-    expect(payments).toHaveLength(1);
-    expect(payments[0]).toMatchObject({
-      amountMinor: total,
-      currency: "NGN",
-      provider: "stripe",
-      status: "succeeded",
-    });
-    const steps = await loadSteps(deal.id);
-    expect(steps[1]).toMatchObject({ paymentMethod: "stripe", status: "done" });
-  });
-
-  test("given: Stripe metadata naming another organization's deal, should: ignore it", async () => {
-    const { deal, paymentStep } = await setupDealAwaitingPayment();
-    const { organization: other } = await setupUserWithOrgAndAddAsMember();
-
-    await handleStripePaymentIntentSucceeded(
-      stripePaymentIntent({
-        dealId: deal.id,
-        dealStepId: paymentStep?.id ?? "",
-        organizationId: other.id,
-        source: "deal_payment",
-      }),
-    );
-
-    expect(await prisma.payment.count({ where: { dealId: deal.id } })).toEqual(
-      0,
-    );
-    expect((await loadSteps(deal.id))[1]?.status).toEqual("active");
   });
 
   test("given: nothing to pay yet, should: return an error to show on the page", async () => {

@@ -7,7 +7,7 @@ import { SidebarInset, SidebarProvider } from "~/components/ui/sidebar";
 import { AssistantPanel } from "~/features/assistant/components/assistant-panel";
 import { allLookupKeys } from "~/features/billing/billing-constants";
 import { getCreateSubscriptionModalProps } from "~/features/billing/billing-helpers.server";
-import { retrieveProductsFromDatabaseByPriceLookupKeys } from "~/features/billing/stripe-product-model.server";
+import { retrieveBillingPlansFromDatabaseByLookupKeys } from "~/features/billing/billing-plans-model.server";
 import { mapInitialNotificationsDataToNotificationButtonProps } from "~/features/notifications/notifications-helpers.server";
 import { retrieveInitialNotificationsDataForUserAndOrganizationFromDatabaseById } from "~/features/notifications/notifications-model.server";
 import { AppHeader } from "~/features/organizations/layout/app-header";
@@ -56,13 +56,13 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
     organizationMembershipContext,
   );
 
-  const { notificationData, products } = await promiseHash({
+  const { notificationData, plans } = await promiseHash({
     notificationData:
       retrieveInitialNotificationsDataForUserAndOrganizationFromDatabaseById({
         organizationId: organization.id,
         userId: user.id,
       }),
-    products: retrieveProductsFromDatabaseByPriceLookupKeys(
+    plans: retrieveBillingPlansFromDatabaseByLookupKeys(
       allLookupKeys as unknown as string[],
     ),
   });
@@ -81,7 +81,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
         organizationSlug: params.organizationSlug,
         user,
       }),
-      ...getCreateSubscriptionModalProps(organization, products),
+      ...getCreateSubscriptionModalProps(organization, plans),
     },
     { headers },
   );

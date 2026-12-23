@@ -172,7 +172,6 @@ test.describe("organization settings layout", () => {
       });
       await createTestSubscriptionForUserAndOrganization({
         organization: otherOrganization,
-        stripeCustomerId: otherOrganization.stripeCustomerId!,
         user,
       });
 

@@ -13,10 +13,9 @@ import type { Factory } from "~/utils/types";
 
 const createProps: Factory<CancelOrModifySubscriptionModalContentProps> = ({
   canCancelSubscription = false,
-  currentTier = "low",
+  currentTier = "mid" as "high" | "mid",
   currentTierInterval = "annual" as const,
   isSwitchingToHigh = false,
-  isSwitchingToLow = false,
   isSwitchingToMid = false,
   onCancelSubscriptionClick = vi.fn(),
 } = {}) => ({
@@ -24,7 +23,6 @@ const createProps: Factory<CancelOrModifySubscriptionModalContentProps> = ({
   currentTier,
   currentTierInterval,
   isSwitchingToHigh,
-  isSwitchingToLow,
   isSwitchingToMid,
   onCancelSubscriptionClick,
 });
@@ -57,43 +55,18 @@ describe("CancelOrModifySubscriptionModalContent component", () => {
 
     // Verify save monthly message appears only on annual tab
     const saveMonthlyText = screen.getByText(
-      /save up to 20% on the annual plan/i,
+      /pay for 10 months and get 12 on the annual plan/i,
     );
     expect(saveMonthlyText).toBeInTheDocument();
 
     // Switch back to annual and verify message appears
     await user.click(screen.getByRole("tab", { name: /annual/i }));
     expect(
-      screen.queryByText(/save 20% on the annual plan/i),
+      screen.queryByText(/pay for 10 months and get 12 on the annual plan/i),
     ).not.toBeInTheDocument();
   });
 
-  test("given: user is on low tier, should: show current plan and upgrade buttons", () => {
-    const props = createProps({ currentTier: "low" });
-    const RouterStub = createRoutesStub([
-      {
-        Component: () => <CancelOrModifySubscriptionModalContent {...props} />,
-        path: "/",
-      },
-    ]);
-
-    render(<RouterStub initialEntries={["/"]} />);
-
-    // Current plan should be marked
-    expect(
-      screen.getByRole("button", { name: /current plan/i }),
-    ).toBeDisabled();
-
-    // Should show upgrade buttons for mid and high tiers
-    expect(screen.getAllByRole("button", { name: /upgrade/i })).toHaveLength(2);
-
-    // Enterprise should be a link
-    expect(
-      screen.getByRole("link", { name: /contact sales/i }),
-    ).toHaveAttribute("href", href("/contact-sales"));
-  });
-
-  test("given: user is on mid tier, should: show current plan, upgrade and downgrade buttons", () => {
+  test("given: user is on mid tier, should: show current plan and the upgrade button", () => {
     const props = createProps({ currentTier: "mid" });
     const RouterStub = createRoutesStub([
       {
@@ -108,11 +81,6 @@ describe("CancelOrModifySubscriptionModalContent component", () => {
     expect(
       screen.getByRole("button", { name: /current plan/i }),
     ).toBeDisabled();
-
-    // Should show downgrade button for low tier
-    expect(
-      screen.getByRole("button", { name: /downgrade/i }),
-    ).toBeInTheDocument();
 
     // Should show upgrade button for high tier
     expect(
@@ -141,46 +109,15 @@ describe("CancelOrModifySubscriptionModalContent component", () => {
       screen.getByRole("button", { name: /current plan/i }),
     ).toBeDisabled();
 
-    // Should show downgrade buttons for low and mid tiers
+    // Should show a downgrade button for the mid tier
     expect(screen.getAllByRole("button", { name: /downgrade/i })).toHaveLength(
-      2,
+      1,
     );
 
     // Enterprise should be a link
     expect(
       screen.getByRole("link", { name: /contact sales/i }),
     ).toHaveAttribute("href", href("/contact-sales"));
-  });
-
-  test.each([
-    "mid",
-    "high",
-  ] as const)("given: user is switching to low tier, should: show downgrading status", (currentTier) => {
-    const props = createProps({ currentTier, isSwitchingToLow: true });
-    const RouterStub = createRoutesStub([
-      {
-        Component: () => <CancelOrModifySubscriptionModalContent {...props} />,
-        path: "/",
-      },
-    ]);
-
-    render(<RouterStub initialEntries={["/"]} />);
-
-    expect(screen.getByRole("button", { name: /downgrading/i })).toBeDisabled();
-  });
-
-  test("given: user is switching to mid tier from low tier, should: show upgrading status", () => {
-    const props = createProps({ currentTier: "low", isSwitchingToMid: true });
-    const RouterStub = createRoutesStub([
-      {
-        Component: () => <CancelOrModifySubscriptionModalContent {...props} />,
-        path: "/",
-      },
-    ]);
-
-    render(<RouterStub initialEntries={["/"]} />);
-
-    expect(screen.getByRole("button", { name: /upgrading/i })).toBeDisabled();
   });
 
   test("given: user is switching to mid tier from high tier, should: show downgrading status", () => {
@@ -201,11 +138,8 @@ describe("CancelOrModifySubscriptionModalContent component", () => {
     expect(downgradingButton).toBeDisabled();
   });
 
-  test.each([
-    "low",
-    "mid",
-  ] as const)("given: user is switching to high tier, should: show upgrading status", (currentTier) => {
-    const props = createProps({ currentTier, isSwitchingToHigh: true });
+  test("given: user is switching to high tier from mid tier, should: show upgrading status", () => {
+    const props = createProps({ currentTier: "mid", isSwitchingToHigh: true });
     const RouterStub = createRoutesStub([
       {
         Component: () => <CancelOrModifySubscriptionModalContent {...props} />,
@@ -235,7 +169,6 @@ describe("CancelOrModifySubscriptionModalContent component", () => {
   });
 
   test.each([
-    "low",
     "mid",
     "high",
   ] as const)("given: the user is on the monthly plan, should: show 'switch to annual' button for their current tier", (currentTier) => {
@@ -264,7 +197,6 @@ describe("CancelOrModifySubscriptionModalContent component", () => {
   });
 
   test.each([
-    "low",
     "mid",
     "high",
   ] as const)("given: the user is on the annual plan, should: show 'switch to monthly' button for their current tier", async (currentTier) => {

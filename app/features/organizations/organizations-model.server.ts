@@ -1,6 +1,4 @@
-import type Stripe from "stripe";
-
-import type { StripeSubscriptionWithItemsAndPrice } from "../billing/billing-factories.server";
+import { latestSubscriptionInclude } from "../billing/subscriptions-model.server";
 import type {
   Organization,
   OrganizationMembership,
@@ -85,9 +83,7 @@ export async function retrieveOrganizationWithSubscriptionsFromDatabaseById(
 ) {
   return prisma.organization.findUnique({
     include: {
-      stripeSubscriptions: {
-        include: { items: { include: { price: true } } },
-      },
+      subscriptions: { include: { plan: true } },
     },
     where: { id },
   });
@@ -105,7 +101,7 @@ export async function retrieveOrganizationWithMembershipsAndSubscriptionsFromDat
   return prisma.organization.findUnique({
     include: {
       memberships: { include: { member: true } },
-      stripeSubscriptions: { include: { items: { include: { price: true } } } },
+      subscriptions: { include: { plan: true } },
     },
     where: { slug },
   });
@@ -138,26 +134,20 @@ export async function retrieveOrganizationWithMembersAndLatestInviteLinkFromData
         take: 1,
         where: { deactivatedAt: null, expiresAt: { gt: now } },
       },
-      stripeSubscriptions: {
-        include: {
-          items: { include: { price: { include: { product: true } } } },
-        },
-        orderBy: { created: "desc" },
-        take: 1,
-      },
+      subscriptions: latestSubscriptionInclude,
     },
     where: { slug },
   });
 }
 
 /**
- * Retrieves a count of members and the latest Stripe subscription for an
+ * Retrieves a count of members and the latest subscription for an
  * organization.
  *
  * @param organizationId - The id of the organization to retrieve.
- * @returns The count of members and the latest Stripe subscription.
+ * @returns The count of members and the latest subscription.
  */
-export async function retrieveMemberCountAndLatestStripeSubscriptionFromDatabaseByOrganizationId(
+export async function retrieveMemberCountAndLatestSubscriptionFromDatabaseByOrganizationId(
   organizationId: Organization["id"],
 ) {
   return prisma.organization.findUnique({
@@ -174,21 +164,8 @@ export async function retrieveMemberCountAndLatestStripeSubscriptionFromDatabase
           },
         },
       },
-      stripeSubscriptions: {
-        include: {
-          items: { include: { price: { include: { product: true } } } },
-          schedule: {
-            include: {
-              phases: {
-                include: { price: true },
-                orderBy: { startDate: "asc" },
-              },
-            },
-          },
-        },
-        orderBy: { created: "desc" },
-        take: 1,
-      },
+      subscriptions: latestSubscriptionInclude,
+      trialEnd: true,
     },
     where: { id: organizationId },
   });
@@ -263,82 +240,6 @@ export async function addMembersToOrganizationInDatabaseById({
       },
     },
     where: { id },
-  });
-}
-
-/**
- * Upserts a Stripe subscription (with items and prices) into an organization.
- *
- * @param organizationId - The id of the organization.
- * @param purchasedById - The id of the user who bought the subscription.
- * @param stripeCustomerId - The id of the Stripe customer.
- * @param stripeSubscription - The subscription object from Stripe.
- * @returns The updated organization.
- */
-export async function upsertStripeSubscriptionForOrganizationInDatabaseById({
-  organizationId,
-  purchasedById,
-  stripeCustomerId,
-  subscription,
-}: {
-  organizationId: Organization["id"];
-  purchasedById: UserAccount["id"];
-  stripeCustomerId: Stripe.Customer["id"];
-  subscription: StripeSubscriptionWithItemsAndPrice;
-}) {
-  return await prisma.organization.update({
-    data: {
-      stripeCustomerId,
-      stripeSubscriptions: {
-        upsert: {
-          create: {
-            cancelAtPeriodEnd: subscription.cancelAtPeriodEnd,
-            created: subscription.created,
-            items: {
-              create: subscription.items.map((item) => ({
-                currentPeriodEnd: item.currentPeriodEnd,
-                currentPeriodStart: item.currentPeriodStart,
-                priceId: item.priceId,
-                stripeId: item.stripeId,
-              })),
-            },
-            purchasedById,
-            status: subscription.status,
-            stripeId: subscription.stripeId,
-          },
-          update: {
-            cancelAtPeriodEnd: subscription.cancelAtPeriodEnd,
-            created: subscription.created,
-            items: {
-              create: subscription.items.map((item) => ({
-                currentPeriodEnd: item.currentPeriodEnd,
-                currentPeriodStart: item.currentPeriodStart,
-                priceId: item.priceId,
-                stripeId: item.stripeId,
-              })),
-              deleteMany: {}, // Delete existing items first (to prevent duplicates)
-            },
-            purchasedById,
-            status: subscription.status,
-            stripeId: subscription.stripeId,
-          },
-          where: { organizationId, stripeId: subscription.stripeId },
-        },
-      },
-    },
-    include: {
-      stripeSubscriptions: {
-        include: {
-          items: { include: { price: { include: { product: true } } } },
-          schedule: {
-            include: {
-              phases: { include: { price: { include: { product: true } } } },
-            },
-          },
-        },
-      },
-    },
-    where: { id: organizationId },
   });
 }
 

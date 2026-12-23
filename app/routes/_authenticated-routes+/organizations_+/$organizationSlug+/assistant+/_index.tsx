@@ -3,7 +3,9 @@ import { data, href, useNavigate } from "react-router";
 
 import type { Route } from "./+types/_index";
 import { listConversations } from "~/features/assistant/assistant-conversations.server";
+import { AssistantUpgradeNotice } from "~/features/assistant/components/assistant-upgrade-notice";
 import { AssistantWorkspace } from "~/features/assistant/components/assistant-workspace";
+import { retrieveEntitlementsByOrganizationId } from "~/features/billing/billing-entitlements.server";
 import { getInstance } from "~/features/localization/i18next-middleware.server";
 import { organizationMembershipContext } from "~/features/organizations/organizations-middleware.server";
 import { getPageTitle } from "~/utils/get-page-title.server";
@@ -13,12 +15,16 @@ export async function loader({ params, context }: Route.LoaderArgs) {
     organizationMembershipContext,
   );
   const i18n = getInstance(context);
+  const { assistant } = await retrieveEntitlementsByOrganizationId(
+    organization.id,
+  );
   const conversations = await listConversations({
     organizationId: organization.id,
     userId: user.id,
   });
   return data(
     {
+      assistantAvailable: assistant,
       breadcrumb: {
         title: i18n.t("assistant:breadcrumb"),
         to: href("/organizations/:organizationSlug/assistant", {
@@ -57,6 +63,11 @@ export default function AssistantRoute({
       ),
     [navigate, params.organizationSlug],
   );
+  if (!loaderData.assistantAvailable) {
+    return (
+      <AssistantUpgradeNotice organizationSlug={params.organizationSlug} />
+    );
+  }
   return (
     <AssistantWorkspace
       conversationId={null}

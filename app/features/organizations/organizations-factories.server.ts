@@ -2,7 +2,7 @@ import { faker } from "@faker-js/faker";
 import { createId } from "@paralleldrive/cuid2";
 import { addDays } from "date-fns";
 
-import { createPopulatedStripeSubscriptionWithScheduleAndItemsWithPriceAndProduct } from "../billing/billing-factories.server";
+import { createPopulatedSubscriptionWithPlan } from "../billing/billing-factories.server";
 import type { OrganizationWithMembershipsAndSubscriptions } from "../onboarding/onboarding-helpers.server";
 import type {
   InviteLinkUse,
@@ -31,7 +31,6 @@ export const createPopulatedOrganization: Factory<Organization> = ({
   createdAt = faker.date.past({ refDate: updatedAt, years: 1 }),
   imageUrl = faker.image.url(),
   billingEmail = faker.internet.email(),
-  stripeCustomerId = `cus_${createId()}`,
   trialEnd = addDays(createdAt, 14),
   setupGuideDismissedAt = null,
   workflowView = "steps",
@@ -44,7 +43,6 @@ export const createPopulatedOrganization: Factory<Organization> = ({
   name,
   setupGuideDismissedAt,
   slug,
-  stripeCustomerId,
   trialEnd,
   updatedAt,
   workflowView,
@@ -152,23 +150,21 @@ export const createPopulatedOrganizationEmailInviteLink: Factory<
 /* COMPOUND */
 
 /**
- * Creates an organization with membership count and stripe subscriptions.
+ * Creates an organization with membership count and subscriptions.
  * This matches the shape needed for the OnboardingUser type's organization field.
  *
  * @param params - Parameters to create the organization with
  * @param params.organization - Base organization object to extend
  * @param params.memberCount - Number of members in the organization
- * @param params.stripeSubscriptions - Array of stripe subscriptions for the organization
+ * @param params.subscriptions - Array of subscriptions for the organization
  * @returns An organization with membership count and subscriptions
  */
 export const createOrganizationWithMembershipsAndSubscriptions = ({
   organization = createPopulatedOrganization(),
   memberCount = faker.number.int({ max: 10, min: 1 }),
-  stripeSubscriptions = [
-    createPopulatedStripeSubscriptionWithScheduleAndItemsWithPriceAndProduct(),
-  ],
+  subscriptions = [createPopulatedSubscriptionWithPlan()],
 } = {}): OrganizationWithMembershipsAndSubscriptions => ({
   ...organization,
   _count: { memberships: memberCount },
-  stripeSubscriptions,
+  subscriptions,
 });

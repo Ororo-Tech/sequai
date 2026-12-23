@@ -229,7 +229,7 @@ test.describe("organizations invite link page", () => {
       const { auth, data } = await promiseHash({
         auth: setupOrganizationAndLoginAsMember({ page }),
         data: createUserWithOrgAndAddAsMember({
-          lookupKey: priceLookupKeysByTierAndInterval.low.annual,
+          lookupKey: priceLookupKeysByTierAndInterval.mid.annual,
         }),
       });
 

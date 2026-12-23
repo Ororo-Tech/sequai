@@ -23,7 +23,7 @@ test.describe("pricing page", () => {
     // Check description text
     await expect(
       page.getByText(
-        /obviously this template is free\. but this is what your pricing could look like\./i,
+        /start free\. upgrade when you need more documents, more people or the assistant\./i,
       ),
     ).toBeVisible();
   });
@@ -56,7 +56,7 @@ test.describe("pricing page", () => {
 
     // Check save annually message appears only on monthly tab
     const saveAnnuallyText = page.getByText(
-      /save up to 20% on the annual plan/i,
+      /pay for 10 months and get 12 on the annual plan/i,
     );
     await expect(saveAnnuallyText).toBeVisible();
 
@@ -70,40 +70,26 @@ test.describe("pricing page", () => {
   }) => {
     await page.goto(path);
 
-    // Check "Most Popular" badge on Business tier
+    // Check "Most Popular" badge on Company tier
     await expect(page.getByText(/most popular/i)).toBeVisible();
 
-    // Verify Hobby tier features
-    const hobbyFeatures = [
-      "Unlimited public projects",
-      "Community support",
-      "1 member",
-    ];
-    for (const feature of hobbyFeatures) {
-      await expect(page.getByText(feature)).toBeVisible();
-    }
-
-    // Verify Startup tier features
-    const startupFeatures = [
-      "Unlimited private projects",
-      "Remove branding",
+    // Verify each tier's features
+    const features = [
+      "5 documents a month",
+      "Booking forms and sale rooms",
+      "Unlimited documents",
+      "AI assistant",
       "Up to 5 members",
+      "Up to 25 members",
     ];
-    for (const feature of startupFeatures) {
-      await expect(page.getByText(feature)).toBeVisible();
-    }
-
-    // Verify Business tier features
-    const businessFeatures = ["SSO", "Up to 25 members", "Priority support"];
-    for (const feature of businessFeatures) {
+    for (const feature of features) {
       await expect(page.getByText(feature)).toBeVisible();
     }
 
     // Verify Enterprise tier features
     const enterpriseFeatures = [
-      "Custom Integrations",
-      "Unlimited members",
-      "Dedicated support",
+      "More than 25 members",
+      "Custom terms, agreed with our team",
     ];
     for (const feature of enterpriseFeatures) {
       await expect(page.getByText(feature)).toBeVisible();
@@ -115,7 +101,7 @@ test.describe("pricing page", () => {
   }) => {
     await page.goto(path);
 
-    // Check Hobby tier "Get Started" link
+    // Check free tier "Get Started" link
     await expect(
       page.getByRole("link", { name: /get started/i }),
     ).toHaveAttribute("href", "/register");

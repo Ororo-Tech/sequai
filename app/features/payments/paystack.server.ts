@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 
 const paystackBaseUrl = "https://api.paystack.co";
 
-function requirePaystackSecretKey() {
+export function requirePaystackSecretKey() {
   const key = process.env.PAYSTACK_SECRET_KEY;
   if (!key) throw new Error("Missing PAYSTACK_SECRET_KEY");
   return key;
@@ -42,6 +42,7 @@ export async function initializePaystackTransaction({
   email,
   reference,
   metadata,
+  plan,
 }: {
   amountMinor: number;
   /** Where Paystack sends the customer after payment (`reference` / `trxref` are appended). */
@@ -50,6 +51,8 @@ export async function initializePaystackTransaction({
   email: string;
   reference: string;
   metadata: Record<string, unknown>;
+  /** A Paystack plan code: the customer is subscribed to it once they pay. */
+  plan?: string;
 }) {
   const secret = requirePaystackSecretKey();
   const body: Record<string, unknown> = {
@@ -61,6 +64,9 @@ export async function initializePaystackTransaction({
   };
   if (callbackUrl) {
     body.callback_url = callbackUrl;
+  }
+  if (plan) {
+    body.plan = plan;
   }
 
   const response = await fetch(`${paystackBaseUrl}/transaction/initialize`, {
@@ -114,7 +120,9 @@ export async function verifyPaystackTransaction({
       reference: string;
       amount: number;
       currency: string;
-      customer?: { email?: string };
+      customer?: { email?: string; customer_code?: string };
+      metadata?: Record<string, unknown> | null;
+      plan?: { plan_code?: string } | null;
     };
   } | null;
 
@@ -142,4 +150,39 @@ export function getIsPaystackTransactionMatchingPayment({
     transaction.amount === payment.amountMinor &&
     transaction.currency.toUpperCase() === payment.currency.toUpperCase()
   );
+}
+
+/**
+ * Calls the Paystack API and returns the response's `data`. Throws with
+ * Paystack's own message when the call is refused.
+ */
+export async function paystackRequest<T>(
+  path: string,
+  {
+    body,
+    method = "GET",
+  }: { body?: Record<string, unknown>; method?: string } = {},
+) {
+  const response = await fetch(`${paystackBaseUrl}${path}`, {
+    body: body ? JSON.stringify(body) : undefined,
+    headers: {
+      Authorization: `Bearer ${requirePaystackSecretKey()}`,
+      "Content-Type": "application/json",
+    },
+    method,
+  });
+
+  const json = (await response.json().catch(() => null)) as {
+    status: boolean;
+    message: string;
+    data?: T;
+  } | null;
+
+  if (!response.ok || !json?.status) {
+    throw new Error(
+      json?.message ?? `Paystack ${method} ${path} failed (${response.status})`,
+    );
+  }
+
+  return json.data as T;
 }

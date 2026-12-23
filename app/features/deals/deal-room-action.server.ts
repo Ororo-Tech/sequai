@@ -62,6 +62,7 @@ const ERROR_KEYS = {
   documentNotAwaitingAnswer: "errors.alreadyAnswered",
   documentNotDraft: "errors.generic",
   documentNotSent: "errors.generic",
+  documentLimitReached: "errors.generic",
   noItems: "errors.noItems",
   notCurrentStep: "errors.alreadyAnswered",
   notPaymentStep: "errors.generic",

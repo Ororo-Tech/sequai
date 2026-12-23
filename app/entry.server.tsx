@@ -38,14 +38,14 @@ async function initializeMockServer() {
       "~/test/mocks/handlers/cloudinary"
     );
     const { resendHandlers } = await import("~/test/mocks/handlers/resend");
-    const { stripeHandlers } = await import("~/test/mocks/handlers/stripe");
+    const { paystackHandlers } = await import("~/test/mocks/handlers/paystack");
     const { startMockServer } = await import("~/test/mocks/server");
     startMockServer([
       ...anthropicHandlers,
       ...auth0Handlers,
       ...cloudinaryHandlers,
       ...resendHandlers,
-      ...stripeHandlers,
+      ...paystackHandlers,
     ]);
   }
 

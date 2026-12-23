@@ -1,4 +1,14 @@
 import type { Route } from "./+types/paystack.webhooks.checkout";
+import type {
+  PaystackChargeEventData,
+  PaystackSubscriptionEventData,
+} from "~/features/billing/paystack-subscription-events.server";
+import {
+  handleSubscriptionChanged,
+  handleSubscriptionCharged,
+  handleSubscriptionCreated,
+  handleSubscriptionPaymentFailed,
+} from "~/features/billing/paystack-subscription-events.server";
 import { finishDealOnlinePayment } from "~/features/deals/deal-payments.server";
 import { updatePaymentStatusInDatabaseByProviderAndProviderPaymentId } from "~/features/payments/payments-model.server";
 import {
@@ -62,7 +72,48 @@ export async function action({ request }: Route.ActionArgs) {
       return badRequest({ message: "Missing event" });
     }
 
+    // Subscription billing. This is the one webhook URL Paystack is given, so
+    // the plan's events arrive here alongside the sale payments'.
+    switch (eventType) {
+      case "subscription.create": {
+        const recorded = await handleSubscriptionCreated(
+          body.data as PaystackSubscriptionEventData,
+        );
+        // Not recorded yet (the payment it belongs to isn't saved): ask
+        // Paystack to send it again.
+        return recorded
+          ? json({ message: "OK" })
+          : json({ message: "Subscription not matched yet" }, { status: 409 });
+      }
+      case "subscription.disable":
+      case "subscription.not_renew":
+      case "subscription.enable": {
+        await handleSubscriptionChanged(
+          body.data as PaystackSubscriptionEventData,
+        );
+        return json({ message: "OK" });
+      }
+      case "invoice.payment_failed": {
+        const code = (
+          body.data as { subscription?: { subscription_code?: string } }
+        ).subscription?.subscription_code;
+        if (code) {
+          await handleSubscriptionPaymentFailed(code);
+        }
+        return json({ message: "OK" });
+      }
+      default:
+        break;
+    }
+
     if (eventType !== "charge.success" && eventType !== "charge.failed") {
+      return json({ message: "OK" });
+    }
+
+    // A payment on a plan is a subscription renewing, not a sale payment.
+    const chargeData = body.data as PaystackChargeEventData;
+    if (eventType === "charge.success" && chargeData.plan?.plan_code) {
+      await handleSubscriptionCharged(chargeData);
       return json({ message: "OK" });
     }
 

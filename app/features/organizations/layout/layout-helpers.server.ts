@@ -1,6 +1,7 @@
 import type { NavUserProps } from "./nav-user";
 import type { OrganizationSwitcherProps } from "./organization-switcher";
 import { priceLookupKeysByTierAndInterval } from "~/features/billing/billing-constants";
+import { getEntitlements } from "~/features/billing/billing-entitlements";
 import { getTierAndIntervalForLookupKey } from "~/features/billing/billing-helpers";
 import type { BillingSidebarCardProps } from "~/features/billing/billing-sidebar-card";
 import type { OnboardingUser } from "~/features/onboarding/onboarding-helpers.server";
@@ -15,6 +16,30 @@ import { OrganizationMembershipRole } from "~/generated/client";
  * @returns boolean - The sidebar state (true if sidebar_state cookie is "true",
  * false otherwise).
  */
+/** The plan to show beside an organization: free, its subscription's, or the trial's. */
+function tierForOrganization(organization: {
+  subscriptions: {
+    plan: { lookupKey: string };
+    status: string;
+    currentPeriodEnd: Date;
+  }[];
+  trialEnd: Date;
+}) {
+  const subscription = organization.subscriptions[0];
+  if (
+    getEntitlements({
+      subscription: subscription as never,
+      trialEnd: organization.trialEnd,
+    }).isFree
+  ) {
+    return "free" as const;
+  }
+  return getTierAndIntervalForLookupKey(
+    subscription?.plan.lookupKey ??
+      priceLookupKeysByTierAndInterval.high.annual,
+  ).tier;
+}
+
 export function getSidebarState(request: Request): boolean {
   const cookies = request.headers.get("cookie") ?? "";
   const sidebarState = cookies
@@ -49,15 +74,7 @@ export function mapOnboardingUserToOrganizationLayoutProps({
     logo: membership.organization.imageUrl,
     name: membership.organization.name,
     slug: membership.organization.slug,
-    tier: getTierAndIntervalForLookupKey(
-      // Actual plan if the organization has a subscription.
-      membership.organization.stripeSubscriptions.length > 0
-        ? // biome-ignore lint/style/noNonNullAssertion: The check above ensures that there is a subscription
-          membership.organization.stripeSubscriptions[0]!.items[0]!.price
-            .lookupKey
-        : // Default plan during the trial period.
-          priceLookupKeysByTierAndInterval.high.annual,
-    ).tier,
+    tier: tierForOrganization(membership.organization),
   }));
 
   return {
@@ -109,11 +126,15 @@ export function mapOnboardingUserToBillingSidebarCardProps({
     currentMembership.role === OrganizationMembershipRole.admin ||
     currentMembership.role === OrganizationMembershipRole.owner;
 
-  if (currentOrganization.stripeSubscriptions.length > 0) {
+  if (currentOrganization.subscriptions.length > 0) {
     // biome-ignore lint/style/noNonNullAssertion: The check above ensures that there is a subscription
-    const subscription = currentOrganization.stripeSubscriptions[0]!;
-    const isCancelled = subscription.status === "canceled";
-    return isCancelled
+    const subscription = currentOrganization.subscriptions[0]!;
+    const isFree = getEntitlements({
+      now,
+      subscription,
+      trialEnd: currentOrganization.trialEnd,
+    }).isFree;
+    return isFree
       ? {
           billingSidebarCardProps: {
             showButton,

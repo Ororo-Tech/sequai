@@ -183,12 +183,19 @@ export default {
     },
     title: "What can I help with?",
   },
+  upgrade: {
+    button: "See plans",
+    description:
+      "The assistant drafts documents, answers questions about your sales and sets things up for you. It comes with the Team and Company plans, and with your free trial.",
+    title: "The assistant is on the Team and Company plans",
+  },
   errors: {
     conversationNotFound: "That chat couldn't be found. Start a new one.",
     dailyLimit:
       "Your organization has used today's {{limit}} assistant messages. It resets at midnight UTC.",
     generic: "Something went wrong. Try again.",
     notConfigured: "The assistant isn't set up on this server yet.",
+    planLimit: "The assistant is part of the Team and Company plans.",
     refused: "I can't help with that one.",
     tooManySteps:
       "That took more steps than I can take in one go. Tell me what's left and I'll carry on.",

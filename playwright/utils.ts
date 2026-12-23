@@ -5,8 +5,8 @@ import dotenv from "dotenv";
 import { promiseHash } from "remix-utils/promise";
 
 import type { LookupKey } from "~/features/billing/billing-constants";
-import type { StripeSubscriptionWithItemsAndPrice } from "~/features/billing/billing-factories.server";
-import { createPopulatedStripeSubscriptionWithItemsAndPrice } from "~/features/billing/billing-factories.server";
+import type { SubscriptionWithPlan } from "~/features/billing/billing-factories.server";
+import { createPopulatedSubscriptionWithPlan } from "~/features/billing/billing-factories.server";
 import { EMAIL_INVITE_INFO_SESSION_NAME } from "~/features/organizations/accept-email-invite/accept-email-invite-constants";
 import type { CreateEmailInviteInfoCookieParams } from "~/features/organizations/accept-email-invite/accept-email-invite-session.server";
 import { createEmailInviteInfoCookie } from "~/features/organizations/accept-email-invite/accept-email-invite-session.server";
@@ -136,7 +136,6 @@ export async function setupTrialOrganizationAndLoginAsMember({
   organization = createPopulatedOrganization({
     billingEmail: "",
     createdAt: faker.date.recent({ days: 3 }),
-    stripeCustomerId: null,
   }),
   page,
   role = OrganizationMembershipRole.member,
@@ -171,7 +170,7 @@ export async function setupOrganizationAndLoginAsMember({
   page,
   user = createPopulatedUserAccount(),
   role = OrganizationMembershipRole.member,
-  subscription = createPopulatedStripeSubscriptionWithItemsAndPrice({
+  subscription = createPopulatedSubscriptionWithPlan({
     organizationId: organization.id,
   }),
   lookupKey,
@@ -180,7 +179,7 @@ export async function setupOrganizationAndLoginAsMember({
   page: Page;
   role?: OrganizationMembershipRole;
   user?: UserAccount;
-  subscription?: StripeSubscriptionWithItemsAndPrice;
+  subscription?: SubscriptionWithPlan;
   lookupKey?: LookupKey;
 }) {
   const data = await setupTrialOrganizationAndLoginAsMember({
@@ -189,17 +188,17 @@ export async function setupOrganizationAndLoginAsMember({
     role,
     user,
   });
-  const organizationWithSubscription =
-    await createTestSubscriptionForUserAndOrganization({
-      lookupKey,
-      organization: data.organization,
-      // biome-ignore lint/style/noNonNullAssertion: The mocks have a stripe customer id
-      stripeCustomerId: data.organization.stripeCustomerId!,
-      subscription,
-      user: data.user,
-    });
+  const savedSubscription = await createTestSubscriptionForUserAndOrganization({
+    lookupKey,
+    organization: data.organization,
+    subscription,
+    user: data.user,
+  });
 
-  return { ...data, organization: organizationWithSubscription };
+  return {
+    ...data,
+    organization: { ...data.organization, subscriptions: [savedSubscription] },
+  };
 }
 
 /**

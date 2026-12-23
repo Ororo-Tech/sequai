@@ -1,11 +1,9 @@
 import { init } from "@paralleldrive/cuid2";
-import type Stripe from "stripe";
 
 import { deliverDealEffects } from "./deal-emails.server";
 import { applyOnlinePaymentToDeal } from "./deal-engine.server";
 import { notifyDealMembers } from "./deal-room.server";
 import { createDealShareToken } from "./deal-share-link.server";
-import { stripeAdmin } from "~/features/billing/stripe-admin.server";
 import translation from "~/features/localization/locales/en/translation";
 import { formatMoney } from "~/features/organizations/dashboard/dashboard-format";
 import { initializePaystackTransaction } from "~/features/payments/paystack.server";
@@ -13,7 +11,7 @@ import { prisma } from "~/utils/database.server";
 
 const cuid = init({ length: 12 });
 
-export const DEAL_PAYMENT_PROVIDERS = ["paystack", "stripe"] as const;
+export const DEAL_PAYMENT_PROVIDERS = ["paystack"] as const;
 export type DealPaymentProvider = (typeof DEAL_PAYMENT_PROVIDERS)[number];
 
 /** Currencies Paystack can charge in. */
@@ -31,7 +29,6 @@ const PAYSTACK_CURRENCIES = new Set([
 export function getConfiguredPaymentProviders() {
   return {
     paystack: Boolean(process.env.PAYSTACK_SECRET_KEY),
-    stripe: Boolean(process.env.STRIPE_SECRET_KEY),
   } satisfies Record<DealPaymentProvider, boolean>;
 }
 
@@ -46,9 +43,6 @@ export function getDealPaymentProviders(
   ) {
     providers.push("paystack");
   }
-  if (process.env.STRIPE_SECRET_KEY) {
-    providers.push("stripe");
-  }
   return providers;
 }
 
@@ -62,7 +56,7 @@ export class DealPaymentError extends Error {
 }
 
 /**
- * Starts paying the deal's current payment step with Stripe or Paystack and
+ * Starts paying the deal's current payment step with Paystack and
  * returns where to send the customer. The amount always comes from the step.
  */
 export async function startDealOnlinePayment({
@@ -99,7 +93,7 @@ export async function startDealOnlinePayment({
   }
   // Paystack needs an email address to start a payment.
   const customerEmail = deal.customer.email ?? "";
-  if (provider === "paystack" && !customerEmail) {
+  if (!customerEmail) {
     throw new DealPaymentError("providerUnavailable");
   }
 
@@ -113,40 +107,6 @@ export async function startDealOnlinePayment({
     source: "deal_payment",
   };
   const description = `${step.name} · ${deal.title}`;
-
-  if (provider === "stripe") {
-    let session: Stripe.Checkout.Session;
-    try {
-      session = await stripeAdmin.checkout.sessions.create({
-        cancel_url: roomUrl,
-        customer_email: customerEmail || undefined,
-        line_items: [
-          {
-            price_data: {
-              currency: deal.currency.toLowerCase(),
-              product_data: { name: description },
-              unit_amount: amountMinor,
-            },
-            quantity: 1,
-          },
-        ],
-        mode: "payment",
-        payment_intent_data: {
-          description,
-          metadata,
-          receipt_email: customerEmail || undefined,
-        },
-        success_url: `${roomUrl}?payment=processing`,
-      });
-    } catch (error) {
-      console.error("Stripe Checkout failed for deal", deal.id, error);
-      throw new DealPaymentError("providerFailed");
-    }
-    if (!session.url) {
-      throw new DealPaymentError("providerFailed");
-    }
-    return session.url;
-  }
 
   const reference = `deal_${cuid()}`;
   let authorizationUrl: string;
@@ -181,53 +141,6 @@ export async function startDealOnlinePayment({
     },
   });
   return authorizationUrl;
-}
-
-/**
- * Stripe Checkout only creates the PaymentIntent once the customer pays, so a
- * deal payment's row is made from the PaymentIntent's metadata when Stripe
- * reports it. Returns the row, or null when the metadata doesn't check out.
- */
-export async function upsertDealPaymentFromStripePaymentIntent(
-  pi: Stripe.PaymentIntent,
-) {
-  const { dealId, dealStepId, organizationId } = pi.metadata ?? {};
-  if (pi.metadata?.source !== "deal_payment" || !dealId || !dealStepId) {
-    return null;
-  }
-  const step = await prisma.dealStep.findFirst({
-    include: { deal: { include: { customer: true } } },
-    where: { deal: { id: dealId, organizationId }, id: dealStepId },
-  });
-  if (!step) {
-    return null;
-  }
-  const description = `${step.name} · ${step.deal.title}`;
-  return await prisma.payment.upsert({
-    create: {
-      amountMinor: pi.amount,
-      currency: pi.currency.toUpperCase(),
-      customerEmail: step.deal.customer.email ?? "",
-      customerName: step.deal.customer.name,
-      dealId,
-      dealStepId,
-      items: [{ description, quantity: 1, unitPriceMinor: pi.amount }],
-      metadata: { stripe: { paymentIntentId: pi.id } },
-      organizationId: step.deal.organizationId,
-      provider: "stripe",
-      providerCustomerId: typeof pi.customer === "string" ? pi.customer : null,
-      providerPaymentId: pi.id,
-      purpose: step.kind === "caution" ? "caution" : "sale",
-      status: "pending",
-    },
-    update: {},
-    where: {
-      provider_providerPaymentId: {
-        provider: "stripe",
-        providerPaymentId: pi.id,
-      },
-    },
-  });
 }
 
 /**

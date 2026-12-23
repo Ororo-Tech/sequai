@@ -1,3 +1,4 @@
+import { latestSubscriptionInclude } from "~/features/billing/subscriptions-model.server";
 import type { Prisma, UserAccount } from "~/generated/client";
 import { prisma } from "~/utils/database.server";
 
@@ -97,26 +98,7 @@ export async function retrieveUserAccountWithMembershipsFromDatabaseById(
               imageUrl: true,
               name: true,
               slug: true,
-              stripeCustomerId: true,
-              stripeSubscriptions: {
-                include: {
-                  items: { include: { price: { include: { product: true } } } },
-                  schedule: {
-                    include: {
-                      phases: {
-                        include: { price: true },
-                        orderBy: { startDate: "asc" },
-                      },
-                    },
-                    where: {
-                      currentPhaseEnd: { not: null },
-                      currentPhaseStart: { not: null },
-                    },
-                  },
-                },
-                orderBy: { created: "desc" },
-                take: 1,
-              },
+              subscriptions: latestSubscriptionInclude,
               trialEnd: true,
               workflowView: true,
               workflowViewSwitchable: true,
@@ -219,21 +201,7 @@ export async function retrieveUserAccountWithMembershipsAndMemberCountsAndSubscr
               imageUrl: true,
               name: true,
               slug: true,
-              stripeSubscriptions: {
-                include: {
-                  items: { include: { price: true } },
-                  schedule: {
-                    include: {
-                      phases: {
-                        include: { price: true },
-                        orderBy: { startDate: "asc" },
-                      },
-                    },
-                  },
-                },
-                orderBy: { created: "desc" },
-                take: 1,
-              },
+              subscriptions: latestSubscriptionInclude,
             },
           },
           role: true,

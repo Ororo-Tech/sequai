@@ -238,13 +238,11 @@ export default {
     options: {
       bankTransfer: "Bank transfer",
       paystack: "Paystack",
-      stripe: "Stripe",
     },
     hints: {
       bankTransfer:
         "Customers see your account details and tell you when they've paid. You record the payment.",
       paystack: "Card, bank or USSD online. Recorded for you.",
-      stripe: "Card online. Recorded for you.",
     },
     notSetUp: "Not set up on this Sequai yet.",
     account: "Account customers pay into",

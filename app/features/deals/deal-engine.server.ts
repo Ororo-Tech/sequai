@@ -18,6 +18,10 @@ import {
   lookTemplateOf,
   resolveDocumentTemplate,
 } from "./document-mapping.server";
+import {
+  assertCanIssueDocument,
+  DocumentLimitError,
+} from "~/features/billing/billing-entitlements.server";
 import { documentLookFor } from "~/features/documents/letterhead-render.server";
 import type {
   DealDocument,
@@ -39,6 +43,7 @@ export type DealErrorCode =
   | "notCurrentStep"
   | "documentNotDraft"
   | "documentNotSent"
+  | "documentLimitReached"
   | "documentNotAwaitingAnswer"
   | "documentAccepted"
   | "notPaymentStep"
@@ -628,6 +633,9 @@ export async function startDeal({
   };
   actor: Actor;
 }) {
+  if (firstDocument?.send) {
+    await assertPlanAllowsAnotherDocument(organizationId);
+  }
   return await runTransition(async (tx, effects) => {
     const [workflow, customer] = await Promise.all([
       tx.workflow.findFirst({
@@ -759,6 +767,22 @@ export async function startDeal({
   });
 }
 
+/**
+ * Stops a person from issuing a document once the plan's monthly limit is
+ * used up. Documents that go out by themselves, like a receipt after a
+ * payment, are never held back.
+ */
+async function assertPlanAllowsAnotherDocument(organizationId: string) {
+  try {
+    await assertCanIssueDocument(organizationId);
+  } catch (error) {
+    if (error instanceof DocumentLimitError) {
+      throw new DealTransitionError("documentLimitReached");
+    }
+    throw error;
+  }
+}
+
 /** Sends the current step's draft document. */
 export async function sendDealDocument({
   organizationId,
@@ -771,6 +795,7 @@ export async function sendDealDocument({
   documentId: string;
   actor: Actor;
 }) {
+  await assertPlanAllowsAnotherDocument(organizationId);
   return await runTransition(async (tx, effects) => {
     const deal = await loadDealForUpdate(tx, organizationId, dealId);
     const { step } = activeDocument(deal, documentId);

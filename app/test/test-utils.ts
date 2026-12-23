@@ -3,20 +3,19 @@ import { faker } from "@faker-js/faker";
 import type { MiddlewareFunction, Params } from "react-router";
 import { RouterContextProvider } from "react-router";
 
-import type { LookupKey, Tier } from "~/features/billing/billing-constants";
-import { priceLookupKeysByTierAndInterval } from "~/features/billing/billing-constants";
-import type { StripeSubscriptionWithItemsAndPrice } from "~/features/billing/billing-factories.server";
+import type { LookupKey } from "~/features/billing/billing-constants";
 import {
-  createPopulatedStripePrice,
-  createPopulatedStripeProduct,
-  createPopulatedStripeSubscriptionWithItemsAndPrice,
-  createPopulatedStripeSubscriptionWithScheduleAndItemsWithPriceAndProduct,
+  planCatalog,
+  priceLookupKeysByTierAndInterval,
+} from "~/features/billing/billing-constants";
+import type { SubscriptionWithPlan } from "~/features/billing/billing-factories.server";
+import {
+  createPopulatedBillingPlan,
+  createPopulatedSubscriptionWithPlan,
+  getCatalogPlan,
 } from "~/features/billing/billing-factories.server";
-import {
-  retrieveStripePriceFromDatabaseByLookupKey,
-  saveStripePriceToDatabase,
-} from "~/features/billing/stripe-prices-model.server";
-import { saveStripeProductToDatabase } from "~/features/billing/stripe-product-model.server";
+import { upsertBillingPlanInDatabaseByLookupKey } from "~/features/billing/billing-plans-model.server";
+import { upsertSubscriptionInDatabaseById } from "~/features/billing/subscriptions-model.server";
 import { i18nextMiddleware } from "~/features/localization/i18next-middleware.server";
 import type { OnboardingUser } from "~/features/onboarding/onboarding-helpers.server";
 import { createPopulatedOrganization } from "~/features/organizations/organizations-factories.server";
@@ -25,7 +24,6 @@ import {
   addMembersToOrganizationInDatabaseById,
   deleteOrganizationFromDatabaseById,
   saveOrganizationToDatabase,
-  upsertStripeSubscriptionForOrganizationInDatabaseById,
 } from "~/features/organizations/organizations-model.server";
 import { createPopulatedUserAccount } from "~/features/user-accounts/user-accounts-factories.server";
 import {
@@ -35,10 +33,8 @@ import {
 import { createUserSessionCookie } from "~/features/user-authentication/auth-session.server";
 import { authMiddleware } from "~/features/user-authentication/user-authentication-middleware.server";
 import type { Organization, UserAccount } from "~/generated/client";
-import {
-  OrganizationMembershipRole,
-  StripePriceInterval,
-} from "~/generated/client";
+import { OrganizationMembershipRole } from "~/generated/client";
+import { prisma } from "~/utils/database.server";
 import type { DeepPartial } from "~/utils/types";
 
 /**
@@ -72,8 +68,8 @@ import type { DeepPartial } from "~/utils/types";
  *     {},
  *     {
  *       organization: {
- *         stripeSubscriptions: [
- *           createSubscriptionWithItems({ status: 'canceled' }),
+ *         subscriptions: [
+ *           createPopulatedSubscriptionWithPlan({ status: 'cancelled' }),
  *         ],
  *       },
  *     },
@@ -96,14 +92,11 @@ export const createOnboardingUser = (
       organization: {
         ...organization,
         _count: { memberships: faker.number.int({ max: 10, min: 1 }) },
-        // Each org gets at least one subscription with items
-        stripeSubscriptions: [
-          {
-            ...createPopulatedStripeSubscriptionWithScheduleAndItemsWithPriceAndProduct(
-              { organizationId: organization.id },
-            ),
-            schedule: null,
-          },
+        // Each org gets at least one subscription
+        subscriptions: [
+          createPopulatedSubscriptionWithPlan({
+            organizationId: organization.id,
+          }),
         ],
       },
       role: OrganizationMembershipRole.member,
@@ -122,13 +115,12 @@ export const createOnboardingUser = (
         (overrideM.organization as Partial<OrgWithSubscriptions>) || {};
 
       // Merge subscriptions array explicitly, fallback to base
-      const subscriptions =
-        overrideOrg.stripeSubscriptions ?? baseOrg.stripeSubscriptions;
+      const subscriptions = overrideOrg.subscriptions ?? baseOrg.subscriptions;
 
       const mergedOrg: OrgWithSubscriptions = {
         ...baseOrg,
         ...overrideOrg,
-        stripeSubscriptions: subscriptions,
+        subscriptions,
       };
 
       return {
@@ -217,54 +209,46 @@ export async function createUserWithTrialOrgAndAddAsMember({
 }
 
 /**
- * Creates a test Stripe subscription for a user and organization.
+ * Creates a test subscription for a user and organization.
  *
- * This helper function creates a Stripe customer and subscription, then associates them
- * with the provided organization and user in the database.
+ * Saves the plan for the lookup key (so it exists whatever ran before) and a
+ * subscription to it, owned by the organization and bought by the user.
  *
  * @param options - An object containing the user and organization
  * @param options.user - The user account that will be set as the subscription purchaser
  * @param options.organization - The organization that will own the subscription
- * @returns The updated organization with the new subscription data
+ * @returns The saved subscription, with its plan.
  */
 export async function createTestSubscriptionForUserAndOrganization({
   user,
   organization,
-  subscription = createPopulatedStripeSubscriptionWithItemsAndPrice({
+  subscription = createPopulatedSubscriptionWithPlan({
     organizationId: organization.id,
   }),
-  stripeCustomerId = createPopulatedOrganization().stripeCustomerId!,
   lookupKey,
 }: {
   user: UserAccount;
   organization: Organization;
-  stripeCustomerId: NonNullable<Organization["stripeCustomerId"]>;
-  subscription?: StripeSubscriptionWithItemsAndPrice;
+  subscription?: SubscriptionWithPlan;
   lookupKey?: LookupKey;
 }) {
-  const finalLookupKey =
-    lookupKey ?? subscription.items[0]?.price?.lookupKey ?? "";
-  const price =
-    await retrieveStripePriceFromDatabaseByLookupKey(finalLookupKey);
+  const finalLookupKey = lookupKey ?? subscription.plan.lookupKey;
+  const plan = await ensureBillingPlanExists(finalLookupKey);
 
-  if (!price) {
-    throw new Error(`Price with lookup key ${finalLookupKey} not found`);
-  }
-
-  const organizationWithSubscription =
-    await upsertStripeSubscriptionForOrganizationInDatabaseById({
-      organizationId: organization.id,
-      purchasedById: user.id,
-      stripeCustomerId,
-      subscription: {
-        ...subscription,
-        items: subscription.items.map((item) => ({
-          ...item,
-          priceId: price.stripeId,
-        })),
-      },
-    });
-  return organizationWithSubscription;
+  const saved = await upsertSubscriptionInDatabaseById({
+    created: subscription.created,
+    currentPeriodEnd: subscription.currentPeriodEnd,
+    currentPeriodStart: subscription.currentPeriodStart,
+    customerCode: subscription.customerCode,
+    customerEmail: subscription.customerEmail,
+    emailToken: subscription.emailToken,
+    id: subscription.id,
+    organizationId: organization.id,
+    planId: plan.id,
+    purchasedById: user.id,
+    status: subscription.status,
+  });
+  return { ...saved, plan };
 }
 
 /**
@@ -279,7 +263,7 @@ export async function createUserWithOrgAndAddAsMember({
   organization = createPopulatedOrganization(),
   user = createPopulatedUserAccount(),
   role = OrganizationMembershipRole.member as OrganizationMembershipRole,
-  subscription = createPopulatedStripeSubscriptionWithItemsAndPrice({
+  subscription = createPopulatedSubscriptionWithPlan({
     organizationId: organization.id,
   }),
   lookupKey = priceLookupKeysByTierAndInterval.high.annual as LookupKey,
@@ -293,19 +277,14 @@ export async function createUserWithOrgAndAddAsMember({
   });
   // The saved slug can differ when another organization already had it.
   organization = { ...organization, slug: saved.slug };
-  const orgWithSub = await createTestSubscriptionForUserAndOrganization({
+  const savedSubscription = await createTestSubscriptionForUserAndOrganization({
     lookupKey,
     organization,
-    stripeCustomerId: organization.stripeCustomerId!,
     subscription,
     user,
   });
 
-  return {
-    organization,
-    subscription: orgWithSub.stripeSubscriptions[0]!,
-    user,
-  };
+  return { organization, subscription: savedSubscription, user };
 }
 
 /**
@@ -335,64 +314,37 @@ export async function teardownOrganizationAndMember({
 }
 
 /**
- * Ensures that Stripe products and their associated prices exist in the
- * database.
- * For each pricing tier, it:
- * 1. Checks if monthly and annual prices already exist
- * 2. Creates or reuses a product for the tier
- * 3. Creates any missing prices (monthly and/or annual) for that product
- *
- * This ensures test data consistency by maintaining the same product-price
- * relationships across test runs.
+ * Makes sure the plan for a lookup key is in the database, made like the
+ * catalog says, and returns it. The plans are shared between tests, so one
+ * that exists is left as it is.
  */
-export async function ensureStripeProductsAndPricesExist() {
-  for (const tier of Object.keys(priceLookupKeysByTierAndInterval) as Tier[]) {
-    const { monthly, annual } = priceLookupKeysByTierAndInterval[tier];
+export async function ensureBillingPlanExists(lookupKey: string) {
+  const existing = await prisma.billingPlan.findUnique({
+    where: { lookupKey },
+  });
+  if (existing) {
+    return existing;
+  }
+  const catalogPlan = getCatalogPlan(lookupKey);
+  return await upsertBillingPlanInDatabaseByLookupKey(
+    createPopulatedBillingPlan({
+      amountMinor: catalogPlan.amountMajor * 100,
+      lookupKey,
+      maxSeats: catalogPlan.maxSeats,
+    }),
+  );
+}
 
-    const [existingMonthlyPrice, existingAnnualPrice] = await Promise.all([
-      retrieveStripePriceFromDatabaseByLookupKey(monthly),
-      retrieveStripePriceFromDatabaseByLookupKey(annual),
-    ]);
-
-    let productId: string;
-
-    if (existingMonthlyPrice) {
-      productId = existingMonthlyPrice.productId;
-    } else if (existingAnnualPrice) {
-      productId = existingAnnualPrice.productId;
-    } else {
-      const product = createPopulatedStripeProduct({
-        maxSeats: tier === "high" ? 25 : tier === "mid" ? 5 : 1,
-        name: {
-          high: "Business",
-          low: "Hobby",
-          mid: "Startup",
-        }[tier],
-      });
-      await saveStripeProductToDatabase(product);
-      productId = product.stripeId;
-    }
-
-    if (!existingMonthlyPrice) {
-      const price = createPopulatedStripePrice({
-        interval: StripePriceInterval.month,
-        lookupKey: monthly,
-        productId,
-      });
-      await saveStripePriceToDatabase(price);
-    }
-
-    if (!existingAnnualPrice) {
-      const price = createPopulatedStripePrice({
-        interval: StripePriceInterval.year,
-        lookupKey: annual,
-        productId,
-      });
-      await saveStripePriceToDatabase(price);
-    }
+/**
+ * Makes sure every plan in the catalog is in the database, so billing pages
+ * and checkouts have plans to show. Run once before the tests.
+ */
+export async function ensureBillingPlansExist() {
+  for (const { lookupKey } of planCatalog) {
+    await ensureBillingPlanExists(lookupKey);
   }
 
-  console.log("✅ Stripe products and prices seeded successfully");
+  console.log("✅ Billing plans seeded successfully");
 }
 
 /**

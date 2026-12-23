@@ -245,13 +245,11 @@ export default {
     options: {
       bankTransfer: "Banküberweisung",
       paystack: "Paystack",
-      stripe: "Stripe",
     },
     hints: {
       bankTransfer:
         "Kunden sehen deine Kontodaten und melden, wenn sie bezahlt haben. Du erfasst die Zahlung.",
       paystack: "Karte, Bank oder USSD online. Wird automatisch erfasst.",
-      stripe: "Karte online. Wird automatisch erfasst.",
     },
     notSetUp: "In diesem Sequai noch nicht eingerichtet.",
     account: "Konto für Zahlungen",

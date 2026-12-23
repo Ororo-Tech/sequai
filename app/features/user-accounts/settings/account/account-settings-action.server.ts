@@ -13,7 +13,6 @@ import {
   updateUserAccountFormSchema,
 } from "./account-settings-schemas";
 import type { Route } from ".react-router/types/app/routes/_authenticated-routes+/settings+/+types/account";
-import { adjustSeats } from "~/features/billing/stripe-helpers.server";
 import { getInstance } from "~/features/localization/i18next-middleware.server";
 import { deleteOrganization } from "~/features/organizations/organizations-helpers.server";
 import { requireAuthenticatedUserWithMembershipsAndSubscriptionsExists } from "~/features/user-accounts/user-accounts-helpers.server";
@@ -127,31 +126,6 @@ export async function accountSettingsAction({
 
       // Delete the user's profile picture
       await removeImageFromStorage(user.imageUrl);
-
-      // Adjust the seats for the other user's memberships
-      await Promise.all(
-        user.memberships
-          .filter(
-            (membership) =>
-              !soleOwnerOrgs
-                .map(({ organization }) => organization.id)
-                .includes(membership.organization.id),
-          )
-          .filter(
-            (membership) => membership.organization.stripeSubscriptions[0],
-          )
-          .map((membership) => {
-            const subscription =
-              // biome-ignore lint/style/noNonNullAssertion: the subscription is guaranteed to exist
-              membership.organization.stripeSubscriptions[0]!;
-            return adjustSeats({
-              newQuantity: membership.organization._count.memberships - 1,
-              subscriptionId: subscription.stripeId,
-              // biome-ignore lint/style/noNonNullAssertion: the subscription item is guaranteed to exist
-              subscriptionItemId: subscription.items[0]!.price.stripeId,
-            });
-          }),
-      );
 
       // Delete the user account (this will cascade delete their memberships)
       await deleteUserAccountFromDatabaseById(user.id);

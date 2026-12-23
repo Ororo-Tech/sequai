@@ -21,6 +21,8 @@ export default {
         "Unbegrenzte private Projekte",
         "Prioritäts-Support",
       ],
+      successTitle:
+        "Abonnement gekündigt. Es bleibt bis zum Ende des Zeitraums aktiv.",
       title: "Bist du sicher, dass du dein Abonnement kündigen möchtest?",
     },
     freeTrialBanner: {
@@ -33,40 +35,31 @@ export default {
       title:
         "Deine Organisation befindet sich derzeit in der kostenlosen Testphase.",
     },
-    openingCustomerPortal: "Kundenportal wird geöffnet ...",
+    openingPaymentPortal: "Zahlungseinstellungen werden geöffnet ...",
     pageDescription: "Verwalte deine Abrechnungsinformationen.",
     pageTitle: "Abrechnung",
+    paymentFailedBanner: {
+      button: "Zahlungsmethode aktualisieren",
+      description:
+        "Wir konnten deine Karte für die letzte Zahlung nicht belasten. Paystack versucht es erneut, du kannst deine Karte aber schon jetzt aktualisieren.",
+      title: "Deine letzte Zahlung ist fehlgeschlagen.",
+    },
     paymentInformation: {
       billingEmail: "Rechnungs-E-Mail",
       editButton: "Bearbeiten",
       heading: "Zahlungsinformationen",
     },
-    pendingDowngradeBanner: {
-      button: "Aktuelles Abonnement beibehalten",
-      description:
-        "Dein Abonnement wird am {{date}} auf den {{planName}}-Plan ({{billingInterval}}) herabgestuft.",
-      intervals: {
-        annual: "jährlich",
-        monthly: "monatlich",
-      },
-      loadingButton: "Abonnement wird aktualisiert ...",
-      successTitle: "Aktuelles Abonnement beibehalten",
-      title: "Herabstufung geplant",
-    },
     planInformation: {
-      amountFormat: "${{amount}}",
       currentPlan: "Aktueller Plan",
       heading: "Dein Plan",
       managePlan: "Plan verwalten",
       manageUsers: "Benutzer verwalten",
+      managePaymentMethod: "Zahlungsmethode verwalten",
       nextBillingDate: "Nächstes Abrechnungsdatum",
-      projectedTotal: "Voraussichtliche Summe",
-      rateFormatAnnual: "${{amount}} <1>pro Benutzer jährlich abgerechnet</1>",
-      rateFormatMonthly:
-        "${{amount}} <1>pro Benutzer monatlich abgerechnet</1>",
+      rateFormatAnnual: "{{amount}} <1>jährlich abgerechnet</1>",
+      rateFormatMonthly: "{{amount}} <1>monatlich abgerechnet</1>",
       users: "Benutzer",
       usersFormat: "{{current}} / {{max}}",
-      viewInvoices: "Rechnungen ansehen",
     },
     pricingModal: {
       addingPaymentInformation: "Zahlungsinformationen werden hinzugefügt ...",
@@ -88,13 +81,14 @@ export default {
       upgrading: "Upgrade wird durchgeführt ...",
     },
     subscriptionCancelledBanner: {
-      button: "Abonnement reaktivieren",
-      description: "Dein Abonnement wurde gekündigt.",
+      button: "Upgrade",
+      description:
+        "Der kostenlose Plan enthält 5 Dokumente pro Monat und 1 Mitglied, ohne den Assistenten.",
       modal: {
         description: "Wähle einen Plan, der zu deinen Bedürfnissen passt.",
-        title: "Wähle deinen Plan, um dein Abonnement zu reaktivieren",
+        title: "Wähle einen Plan, um die Grenzen aufzuheben",
       },
-      title: "Dein Abonnement ist inaktiv.",
+      title: "Du nutzt den kostenlosen Plan.",
     },
     updateBillingEmailModal: {
       description: "Deine Rechnungen werden an diese E-Mail-Adresse gesendet.",
@@ -112,25 +106,25 @@ export default {
     activeTrial: {
       button: "Zahlungsinformationen hinzufügen",
       description: "Testphase endet am {{date}}.",
-      title: "Business Plan (Testphase)",
+      title: "Company Plan (Testphase)",
     },
     billingModal: {
       description: "Wähle einen Plan, der zu deinen Bedürfnissen passt.",
       title: "Wähle deinen Plan",
     },
     subscriptionInactive: {
-      button: "Plan auswählen",
-      description: "Verlängere, um die App weiter zu nutzen.",
+      button: "Upgrade",
+      description: "5 Dokumente pro Monat, 1 Mitglied.",
       modal: {
         description: "Wähle einen Plan, der zu deinen Bedürfnissen passt.",
-        title: "Wähle deinen Plan, um dein Abonnement zu reaktivieren",
+        title: "Wähle einen Plan, um die Grenzen aufzuheben",
       },
-      title: "Abonnement inaktiv",
+      title: "Kostenloser Plan",
     },
     trialEnded: {
-      button: "Abonnement fortsetzen",
-      description: "Testphase endete am {{date}}.",
-      title: "Business Plan (Testphase)",
+      button: "Upgrade",
+      description: "Deine Testphase endete am {{date}}.",
+      title: "Kostenloser Plan",
     },
   },
   billingSuccessPage: {
@@ -215,50 +209,54 @@ export default {
         description:
           "Für große Organisationen, die maßgeschneiderte Lösungen benötigen.",
         features: [
-          "Individuelle Integrationen",
-          "Unbegrenzte Mitglieder",
-          "Dedizierter Support",
+          "Mehr als 25 Mitglieder",
+          "Individuelle Bedingungen, mit unserem Team vereinbart",
         ],
-        featuresTitle: "Alle Business-Funktionen plus:",
+        featuresTitle: "Alle Company-Funktionen plus:",
         title: "Enterprise",
       },
       high: {
         cta: "14 Tage kostenlos testen",
-        description: "Für Profis und Unternehmen, die wachsen möchten.",
-        features: ["SSO", "Bis zu 25 Mitglieder", "Prioritäts-Support"],
-        featuresTitle: "Alles in Startup plus:",
-        title: "Business",
+        description:
+          "Für Unternehmen, in denen mehrere Personen den Verkauf übernehmen.",
+        features: ["Bis zu 25 Mitglieder"],
+        featuresTitle: "Alles in Team plus:",
+        title: "Company",
       },
-      low: {
+      free: {
         cta: "Jetzt starten",
-        description: "Für Hobbyisten und Anfänger, die lernen und erkunden.",
+        description: "Für Ein-Personen-Unternehmen, die gerade erst anfangen.",
         features: [
-          "Unbegrenzte öffentliche Projekte",
-          "Community-Support",
+          "5 Dokumente pro Monat",
+          "Buchungsformulare und Verkaufsräume",
+          "Workflows für jeden Verkauf",
+          "Kunden zahlen über Paystack",
           "1 Mitglied",
         ],
-        featuresTitle: "Funktionen:",
-        title: "Hobby",
+        featuresTitle: "Das ist enthalten:",
+        title: "Kostenlos",
       },
       mid: {
         cta: "14 Tage kostenlos testen",
         description:
-          "Perfekt für Startups mit kleinen Teams, die skalieren müssen.",
+          "Für ein kleines Team, das Verkäufe und Dokumente gemeinsam nutzt.",
         features: [
-          "Unbegrenzte private Projekte",
-          "Branding entfernen",
+          "Unbegrenzte Dokumente",
+          "KI-Assistent",
           "Bis zu 5 Mitglieder",
         ],
-        featuresTitle: "Alles in Hobby plus:",
-        title: "Startup",
+        featuresTitle: "Alles im kostenlosen Plan plus:",
+        title: "Team",
       },
     },
-    price: "{{price}} <1>/Benutzer pro Monat</1>",
-    saveAnnually: "Spare bis zu 20% mit dem Jahresplan.",
+    price: "{{price}} <1>/Monat</1>",
+    priceAnnual: "{{price}} <1>/Jahr</1>",
+    saveAnnually: "Zahle 10 Monate und erhalte 12 mit dem Jahresplan.",
+    twoMonthsFree: "2 Monate gratis",
   },
   pricingPage: {
     pageDescription:
-      "Natürlich ist Sequai kostenlos. Aber so könnte deine Preisgestaltung aussehen.",
+      "Starte kostenlos. Wechsle, wenn du mehr Dokumente, mehr Personen oder den Assistenten brauchst.",
     pageTitle: "Preise",
     pricingHeading: "Wähle deinen Plan",
   },

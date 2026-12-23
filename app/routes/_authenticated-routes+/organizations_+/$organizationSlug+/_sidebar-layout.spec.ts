@@ -38,7 +38,7 @@ import type { Organization, UserAccount } from "~/generated/client";
 import { OrganizationMembershipRole } from "~/generated/client";
 import { auth0Handlers } from "~/test/mocks/handlers/auth0";
 import { cloudinaryHandlers } from "~/test/mocks/handlers/cloudinary";
-import { stripeHandlers } from "~/test/mocks/handlers/stripe";
+import { paystackHandlers } from "~/test/mocks/handlers/paystack";
 import { setupMockServerLifecycle } from "~/test/msw-test-utils";
 import {
   setupUserWithOrgAndAddAsMember,
@@ -94,7 +94,7 @@ async function sendAuthenticatedRequest({
 const server = setupMockServerLifecycle(
   ...auth0Handlers,
   ...cloudinaryHandlers,
-  ...stripeHandlers,
+  ...paystackHandlers,
 );
 
 /**
@@ -594,20 +594,27 @@ describe("/organizations/:organizationSlug route action", () => {
       const { user, organization } = await setupUserWithTrialOrgAndAddAsMember({
         role,
       });
-      const otherUser = createPopulatedUserAccount();
-      await saveUserAccountToDatabase(otherUser);
+      // The Team plan allows 5 members; fill the organization past that.
+      const otherUsers = Array.from({ length: 5 }, () =>
+        createPopulatedUserAccount(),
+      );
+      for (const otherUser of otherUsers) {
+        await saveUserAccountToDatabase(otherUser);
+      }
       await addMembersToOrganizationInDatabaseById({
         id: organization.id,
-        members: [otherUser.id],
+        members: otherUsers.map(({ id }) => id),
       });
       onTestFinished(async () => {
-        await deleteUserAccountFromDatabaseById(otherUser.id);
+        for (const otherUser of otherUsers) {
+          await deleteUserAccountFromDatabaseById(otherUser.id);
+        }
       });
 
       const actual = (await sendAuthenticatedRequest({
         formData: toFormData({
           intent,
-          lookupKey: priceLookupKeysByTierAndInterval.low.monthly,
+          lookupKey: priceLookupKeysByTierAndInterval.mid.monthly,
         }),
         organizationSlug: organization.slug,
         user,
@@ -620,10 +627,10 @@ describe("/organizations/:organizationSlug route action", () => {
     test.each([
       OrganizationMembershipRole.admin,
       OrganizationMembershipRole.owner,
-    ])("given: a valid request from a %s, should: return a 302 and redirect to the customer portal", async (role) => {
+    ])("given: a valid request from a %s, should: return a 302 and redirect to the Paystack checkout", async (role) => {
       let checkoutSessionCalled = false;
       const checkoutListener = ({ request }: { request: Request }) => {
-        if (new URL(request.url).pathname === "/v1/checkout/sessions") {
+        if (new URL(request.url).pathname === "/transaction/initialize") {
           checkoutSessionCalled = true;
         }
       };
@@ -644,7 +651,7 @@ describe("/organizations/:organizationSlug route action", () => {
 
       expect(response.status).toEqual(302);
       expect(response.headers.get("Location")).toMatch(
-        /^https:\/\/checkout\.stripe\.com\/pay\/cs_[\dA-Za-z]+(?:\?.*)?$/,
+        /^https:\/\/checkout\.paystack\.com\/sub_[\dA-Za-z]+$/,
       );
       expect(checkoutSessionCalled).toEqual(true);
     });

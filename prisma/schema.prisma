@@ -8,31 +8,31 @@ datasource db {
 }
 
 model UserAccount {
-  id                        String                        @id @default(cuid(2))
-  createdAt                 DateTime                      @default(now())
-  updatedAt                 DateTime                      @updatedAt
-  email                     String                        @unique
-  name                      String                        @default("")
-  imageUrl                  String                        @default("")
-  usedInviteLinks           InviteLinkUse[]
-  notificationPanels        NotificationPanel[]
-  notificationRecipient     NotificationRecipient[]
-  createdEmailInvites       OrganizationEmailInviteLink[]
-  createdInviteLinks        OrganizationInviteLink[]
-  memberships               OrganizationMembership[]
-  stripeSubscriptionsBought StripeSubscription[]
-  createdApiKeys            OrganizationApiKey[]
-  createdDeals              Deal[]                        @relation("DealCreatedBy")
-  createdDealVersions       DealDocumentVersion[]         @relation("DealVersionCreatedBy")
-  dealMessages              DealMessage[]                 @relation("DealMessageAuthor")
-  dealEvents                DealEvent[]                   @relation("DealEventActor")
-  assistantPendingActions   AssistantPendingAction[]
-  assistantConversations    AssistantConversation[]
-  assistantUsage            AssistantUsage[]
-  businessDocuments         BusinessDocument[]
-  createdBookingSources     BookingSource[]               @relation("BookingSourceCreatedBy")
-  createdTermsVersions      TermsVersion[]                @relation("TermsVersionCreatedBy")
-  bookingSourceRecipients   BookingSourceRecipient[]      @relation("BookingSourceRecipient")
+  id                      String                        @id @default(cuid(2))
+  createdAt               DateTime                      @default(now())
+  updatedAt               DateTime                      @updatedAt
+  email                   String                        @unique
+  name                    String                        @default("")
+  imageUrl                String                        @default("")
+  usedInviteLinks         InviteLinkUse[]
+  notificationPanels      NotificationPanel[]
+  notificationRecipient   NotificationRecipient[]
+  createdEmailInvites     OrganizationEmailInviteLink[]
+  createdInviteLinks      OrganizationInviteLink[]
+  memberships             OrganizationMembership[]
+  subscriptionsBought     Subscription[]
+  createdApiKeys          OrganizationApiKey[]
+  createdDeals            Deal[]                        @relation("DealCreatedBy")
+  createdDealVersions     DealDocumentVersion[]         @relation("DealVersionCreatedBy")
+  dealMessages            DealMessage[]                 @relation("DealMessageAuthor")
+  dealEvents              DealEvent[]                   @relation("DealEventActor")
+  assistantPendingActions AssistantPendingAction[]
+  assistantConversations  AssistantConversation[]
+  assistantUsage          AssistantUsage[]
+  businessDocuments       BusinessDocument[]
+  createdBookingSources   BookingSource[]               @relation("BookingSourceCreatedBy")
+  createdTermsVersions    TermsVersion[]                @relation("TermsVersionCreatedBy")
+  bookingSourceRecipients BookingSourceRecipient[]      @relation("BookingSourceRecipient")
 }
 
 model Organization {
@@ -45,7 +45,6 @@ model Organization {
   slug                        String                        @unique
   imageUrl                    String                        @default("")
   billingEmail                String                        @default("")
-  stripeCustomerId            String?                       @unique
   /// We set this to 14 days from now by default in the Prisma middleware.
   trialEnd                    DateTime
   /// When a member chose to skip the dashboard's setup guide. Until then, an
@@ -60,7 +59,8 @@ model Organization {
   organizationEmailInviteLink OrganizationEmailInviteLink[]
   organizationInviteLinks     OrganizationInviteLink[]
   memberships                 OrganizationMembership[]
-  stripeSubscriptions         StripeSubscription[]
+  subscriptions               Subscription[]
+  subscriptionCheckouts       SubscriptionCheckout[]
   apiKey                      OrganizationApiKey?
   templates                   Template[]
   products                    Product[]
@@ -153,82 +153,70 @@ model ContactSalesFormSubmission {
   workEmail   String
 }
 
-model StripeProduct {
-  stripeId String        @id
-  name     String
-  /// Max seats is set via the `metadata` field of the product as `max_seats`.
-  maxSeats Int
-  active   Boolean
-  prices   StripePrice[]
+/// A plan an organization can subscribe to. It mirrors a plan made on Paystack:
+/// Paystack plans have one fixed price, so each tier has a monthly and an annual
+/// plan and a cap on members. Made by `npm run billing:sync-plans`.
+model BillingPlan {
+  id               String          @id @default(cuid(2))
+  /// Which plan it is, e.g. `monthly_business_planv2`. See `billing-constants.ts`.
+  lookupKey        String          @unique
+  /// The plan's code on Paystack (`PLN_...`).
+  paystackPlanCode String          @unique
+  name             String
+  /// The most members an organization on this plan can have.
+  maxSeats         Int
+  /// Price per interval in the currency's minor unit (kobo for NGN).
+  amountMinor      Int
+  currency         String
+  interval         BillingInterval
+  active           Boolean         @default(true)
+  subscriptions    Subscription[]
 }
 
-model StripeSubscription {
-  /// The Stripe subscription's real ID
-  stripeId          String                      @id
-  organizationId    String
-  purchasedById     String?
-  /// Time at which the object was created. Stripe measures it in in seconds
-  /// since the Unix epoch, but we convert it to a Date.
-  created           DateTime
-  /// If the subscription has been canceled with the at_period_end flag set to
-  /// true, cancel_at_period_end on the subscription will be true. You can use
-  /// this attribute to determine whether a subscription that has a status of
-  /// active is scheduled to be canceled at the end of the current period.
-  cancelAtPeriodEnd Boolean
-  /// Possible values are incomplete, incomplete_expired, trialing, active,
-  /// past_due, canceled, unpaid, or paused.
-  status            StripeSubscriptionStatus
-  organization      Organization                @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  purchasedBy       UserAccount?                @relation(fields: [purchasedById], references: [id])
-  items             StripeSubscriptionItem[]
-  schedule          StripeSubscriptionSchedule?
+/// An organization's subscription on Paystack.
+model Subscription {
+  /// The subscription's code on Paystack (`SUB_...`).
+  id                 String             @id
+  /// Paystack asks for this token to disable or enable the subscription.
+  emailToken         String
+  organizationId     String
+  purchasedById      String?
+  planId             String
+  /// The customer's code on Paystack (`CUS_...`).
+  customerCode       String
+  customerEmail      String
+  created            DateTime
+  status             SubscriptionStatus
+  /// When the current period started: the last successful charge.
+  currentPeriodStart DateTime
+  /// When the next charge is due, and until when the plan is paid for.
+  currentPeriodEnd   DateTime
+  organization       Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  purchasedBy        UserAccount?       @relation(fields: [purchasedById], references: [id])
+  plan               BillingPlan        @relation(fields: [planId], references: [id])
+
+  @@index([organizationId])
+  @@index([customerCode])
 }
 
-model StripeSubscriptionItem {
-  stripeId             String             @id
-  stripeSubscriptionId String
-  /// End of the current period that the subscription item has been invoiced for.
-  /// At the end of this period, a new invoice will be created.
-  currentPeriodEnd     DateTime
-  /// Start of the current period that the subscription item has been invoiced for.
-  currentPeriodStart   DateTime
-  priceId              String
-  price                StripePrice        @relation(fields: [priceId], references: [stripeId], onDelete: Cascade)
-  stripeSubscription   StripeSubscription @relation(fields: [stripeSubscriptionId], references: [stripeId], onDelete: Cascade)
-}
+/// Someone started paying for a plan. Paystack's subscription events don't say
+/// which organization the payment was for, so this is how they're matched up:
+/// by the plan and the email the customer paid with.
+model SubscriptionCheckout {
+  /// The reference of the Paystack transaction that starts the subscription.
+  reference              String       @id
+  createdAt              DateTime     @default(now())
+  organizationId         String
+  purchasedById          String?
+  planId                 String
+  customerEmail          String
+  /// A subscription this one replaces: it's turned off once the new one starts.
+  replacesSubscriptionId String?
+  /// When the subscription it started was recorded.
+  completedAt            DateTime?
+  organization           Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
-model StripePrice {
-  stripeId          String                            @id
-  lookupKey         String                            @unique
-  productId         String
-  currency          String
-  active            Boolean
-  unitAmount        Int
-  interval          StripePriceInterval
-  product           StripeProduct                     @relation(fields: [productId], references: [stripeId], onDelete: Cascade)
-  subscriptionItems StripeSubscriptionItem[]
-  schedulePhases    StripeSubscriptionSchedulePhase[]
-}
-
-model StripeSubscriptionSchedule {
-  stripeId          String                            @id
-  subscriptionId    String                            @unique
-  created           DateTime
-  currentPhaseStart DateTime?
-  currentPhaseEnd   DateTime?
-  subscription      StripeSubscription                @relation(fields: [subscriptionId], references: [stripeId], onDelete: Cascade)
-  phases            StripeSubscriptionSchedulePhase[]
-}
-
-model StripeSubscriptionSchedulePhase {
-  id         String                     @id @default(cuid(2))
-  scheduleId String
-  startDate  DateTime
-  endDate    DateTime
-  priceId    String
-  quantity   Int
-  price      StripePrice                @relation(fields: [priceId], references: [stripeId], onDelete: Cascade)
-  schedule   StripeSubscriptionSchedule @relation(fields: [scheduleId], references: [stripeId], onDelete: Cascade)
+  @@index([organizationId])
 }
 
 model Notification {
@@ -365,42 +353,20 @@ enum OrganizationMembershipRole {
   member
 }
 
-enum StripeSubscriptionStatus {
-  /// The subscription is paid and active.
+enum SubscriptionStatus {
+  /// Paid, and it renews on the next payment date.
   active
-  /// The subscription is canceled. This status is terminal. The user will
-  /// need to resubscribe from scratch again.
-  canceled
-  /// The initial payment for the subscription failed. Stripe is waiting for
-  /// the first invoice to be paid. Only metadata and default_source can be
-  /// updated.
-  incomplete
-  /// The subscription's first invoice wasn't paid within 23 hours. The
-  /// subscription has expired without ever becoming active. This status is
-  /// terminal.
-  incomplete_expired
-  /// A recurring invoice payment failed after a previously active subscription.
-  /// Stripe automatically retries the payment (up to 4 times over about 3–4
-  /// weeks by default, using Smart Retries). If all retries fail, the
-  /// subscription moves to canceled or unpaid, depending on your subscription
-  /// settings.
-  past_due
-  /// The subscription is temporarily paused. No invoices are generated during
-  /// the pause.
-  paused
-  /// The subscription is in a free trial period before the first payment is due.
-  trialing
-  /// Payment has failed and all retry attempts have been exhausted. The
-  /// subscription remains technically active but is marked as unpaid. New
-  /// invoices are not generated.
-  unpaid
+  /// Cancelled, but paid for until the end of the current period.
+  non_renewing
+  /// The last payment failed. Paystack tries the card again.
+  attention
+  /// The plan ran its course, or the subscription was cancelled for good.
+  cancelled
 }
 
-enum StripePriceInterval {
-  day
-  week
-  month
-  year
+enum BillingInterval {
+  monthly
+  annual
 }
 
 enum TemplateType {
@@ -529,7 +495,6 @@ enum PaymentOption {
   /// Into the bank account set on the workflow; the business records it.
   bankTransfer
   paystack
-  stripe
 }
 
 /// A reusable sequence of documents and payments, usually started from a
@@ -546,7 +511,7 @@ model Workflow {
   sampleKey         String?
   /// How customers pay deals on this workflow. Online options also need the
   /// provider set up on the server.
-  paymentOptions    PaymentOption[] @default([bankTransfer, paystack, stripe])
+  paymentOptions    PaymentOption[] @default([bankTransfer, paystack])
   /// The account bank transfers go to.
   bankName          String          @default("")
   bankAccountNumber String          @default("")
@@ -678,7 +643,7 @@ model Deal {
   bookingRequestId        String?
   bookingRequest          BookingRequest? @relation(fields: [bookingRequestId], references: [id], onDelete: SetNull)
   /// Copied from the workflow when the deal started.
-  paymentOptions          PaymentOption[] @default([bankTransfer, paystack, stripe])
+  paymentOptions          PaymentOption[] @default([bankTransfer, paystack])
   bankName                String          @default("")
   bankAccountNumber       String          @default("")
   bankAccountName         String          @default("")

@@ -9,10 +9,7 @@ import {
   switchSlugInRoute,
 } from "./layout-helpers.server";
 import { priceLookupKeysByTierAndInterval } from "~/features/billing/billing-constants";
-import {
-  createPopulatedStripeSubscriptionItemWithPriceAndProduct,
-  createPopulatedStripeSubscriptionWithScheduleAndItemsWithPriceAndProduct,
-} from "~/features/billing/billing-factories.server";
+import { createPopulatedSubscriptionWithPlan } from "~/features/billing/billing-factories.server";
 import { OrganizationMembershipRole } from "~/generated/client";
 import { createOnboardingUser } from "~/test/test-utils";
 
@@ -79,7 +76,8 @@ describe("mapOnboardingUserToOrganizationLayoutProps()", () => {
             imageUrl: "https://example.com/org1.jpg",
             name: "Organization 1",
             slug: "org-1",
-            stripeSubscriptions: [],
+            trialEnd: new Date("2999-01-01T00:00:00.000Z"),
+            subscriptions: [],
           },
           role: "member",
         },
@@ -90,18 +88,13 @@ describe("mapOnboardingUserToOrganizationLayoutProps()", () => {
             imageUrl: "https://example.com/org2.jpg",
             name: "Organization 2",
             slug: "org-2",
-            stripeSubscriptions: [
-              createPopulatedStripeSubscriptionWithScheduleAndItemsWithPriceAndProduct(
-                {
-                  items: [
-                    createPopulatedStripeSubscriptionItemWithPriceAndProduct({
-                      price: {
-                        lookupKey: priceLookupKeysByTierAndInterval.low.annual,
-                      },
-                    }),
-                  ],
+            trialEnd: new Date("2999-01-01T00:00:00.000Z"),
+            subscriptions: [
+              createPopulatedSubscriptionWithPlan({
+                plan: {
+                  lookupKey: priceLookupKeysByTierAndInterval.mid.annual,
                 },
-              ),
+              }),
             ],
           },
           role: "member",
@@ -145,7 +138,7 @@ describe("mapOnboardingUserToOrganizationLayoutProps()", () => {
             logo: "https://example.com/org2.jpg",
             name: "Organization 2",
             slug: "org-2",
-            tier: "low",
+            tier: "mid",
           },
         ],
       },
@@ -166,19 +159,13 @@ describe("mapOnboardingUserToOrganizationLayoutProps()", () => {
             imageUrl: "https://example.com/org1.jpg",
             name: "Organization 1",
             slug: "org-1",
-            stripeSubscriptions: [
-              createPopulatedStripeSubscriptionWithScheduleAndItemsWithPriceAndProduct(
-                {
-                  items: [
-                    createPopulatedStripeSubscriptionItemWithPriceAndProduct({
-                      price: {
-                        lookupKey:
-                          priceLookupKeysByTierAndInterval.high.monthly,
-                      },
-                    }),
-                  ],
+            trialEnd: new Date("2999-01-01T00:00:00.000Z"),
+            subscriptions: [
+              createPopulatedSubscriptionWithPlan({
+                plan: {
+                  lookupKey: priceLookupKeysByTierAndInterval.high.monthly,
                 },
-              ),
+              }),
             ],
           },
           role: "member",
@@ -190,18 +177,13 @@ describe("mapOnboardingUserToOrganizationLayoutProps()", () => {
             imageUrl: "https://example.com/org2.jpg",
             name: "Organization 2",
             slug: "org-2",
-            stripeSubscriptions: [
-              createPopulatedStripeSubscriptionWithScheduleAndItemsWithPriceAndProduct(
-                {
-                  items: [
-                    createPopulatedStripeSubscriptionItemWithPriceAndProduct({
-                      price: {
-                        lookupKey: priceLookupKeysByTierAndInterval.low.monthly,
-                      },
-                    }),
-                  ],
+            trialEnd: new Date("2999-01-01T00:00:00.000Z"),
+            subscriptions: [
+              createPopulatedSubscriptionWithPlan({
+                plan: {
+                  lookupKey: priceLookupKeysByTierAndInterval.mid.monthly,
                 },
-              ),
+              }),
             ],
           },
           role: "member",
@@ -229,7 +211,7 @@ describe("mapOnboardingUserToOrganizationLayoutProps()", () => {
           logo: "https://example.com/org2.jpg",
           name: "Organization 2",
           slug: "org-2",
-          tier: "low",
+          tier: "mid",
         },
         organizations: [
           {
@@ -244,7 +226,7 @@ describe("mapOnboardingUserToOrganizationLayoutProps()", () => {
             logo: "https://example.com/org2.jpg",
             name: "Organization 2",
             slug: "org-2",
-            tier: "low",
+            tier: "mid",
           },
         ],
       },
@@ -305,12 +287,9 @@ describe("mapOnboardingUserToBillingSidebarCardProps()", () => {
     OrganizationMembershipRole.owner,
   ])("given: an onboarded %s user without a free trial, should: return an empty object", (role) => {
     const now = new Date();
-    const subscription =
-      createPopulatedStripeSubscriptionItemWithPriceAndProduct({
-        price: {
-          lookupKey: priceLookupKeysByTierAndInterval.low.monthly,
-        },
-      });
+    const subscription = createPopulatedSubscriptionWithPlan({
+      plan: { lookupKey: priceLookupKeysByTierAndInterval.mid.monthly },
+    });
     const organization = createPopulatedOrganization();
     const user = createOnboardingUser({
       memberships: [
@@ -318,7 +297,7 @@ describe("mapOnboardingUserToBillingSidebarCardProps()", () => {
           deactivatedAt: null,
           organization: {
             ...organization,
-            stripeSubscriptions: [subscription],
+            subscriptions: [subscription],
           },
           role,
         },
@@ -345,7 +324,7 @@ describe("mapOnboardingUserToBillingSidebarCardProps()", () => {
       memberships: [
         {
           deactivatedAt: null,
-          organization: { ...organization, stripeSubscriptions: [] },
+          organization: { ...organization, subscriptions: [] },
           role: OrganizationMembershipRole.member,
         },
       ],
@@ -380,7 +359,7 @@ describe("mapOnboardingUserToBillingSidebarCardProps()", () => {
       memberships: [
         {
           deactivatedAt: null,
-          organization: { ...organization, stripeSubscriptions: [] },
+          organization: { ...organization, subscriptions: [] },
           role,
         },
       ],
@@ -413,7 +392,7 @@ describe("mapOnboardingUserToBillingSidebarCardProps()", () => {
       memberships: [
         {
           deactivatedAt: null,
-          organization: { ...organization, stripeSubscriptions: [] },
+          organization: { ...organization, subscriptions: [] },
           role: OrganizationMembershipRole.member,
         },
       ],

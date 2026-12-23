@@ -9,11 +9,11 @@ import { createCookieForOrganizationSwitcherSession } from "./organization-switc
 import { SWITCH_ORGANIZATION_INTENT } from "./sidebar-layout-constants";
 import { switchOrganizationSchema } from "./sidebar-layout-schemas";
 import type { Route } from ".react-router/types/app/routes/_authenticated-routes+/organizations_+/$organizationSlug+/+types/_sidebar-layout";
+import { startSubscriptionCheckout } from "~/features/billing/billing-checkout.server";
 import { OPEN_CHECKOUT_SESSION_INTENT } from "~/features/billing/billing-constants";
 import { extractBaseUrl } from "~/features/billing/billing-helpers.server";
+import { retrieveBillingPlanFromDatabaseByLookupKey } from "~/features/billing/billing-plans-model.server";
 import { openCustomerCheckoutSessionSchema } from "~/features/billing/billing-schemas";
-import { createStripeCheckoutSession } from "~/features/billing/stripe-helpers.server";
-import { retrieveStripePriceWithProductFromDatabaseByLookupKey } from "~/features/billing/stripe-prices-model.server";
 import {
   MARK_ALL_NOTIFICATIONS_AS_READ_INTENT,
   MARK_ONE_NOTIFICATION_AS_READ_INTENT,
@@ -107,38 +107,35 @@ export async function sidebarLayoutAction({
           return forbidden();
         }
 
-        if (organization.stripeSubscriptions[0]) {
+        const currentSubscription = organization.subscriptions[0];
+        if (currentSubscription && currentSubscription.status !== "cancelled") {
           return conflict();
         }
 
-        const price =
-          await retrieveStripePriceWithProductFromDatabaseByLookupKey(
-            body.lookupKey,
-          );
+        const plan = await retrieveBillingPlanFromDatabaseByLookupKey(
+          body.lookupKey,
+        );
 
-        if (!price) {
-          throw new Error("Price not found");
+        if (!plan?.active) {
+          throw new Error("Plan not found");
         }
 
-        if (organization._count.memberships > price.product.maxSeats) {
+        if (organization._count.memberships > plan.maxSeats) {
           return conflict();
         }
 
         const baseUrl = extractBaseUrl(requestToUrl(request));
 
-        const checkoutSession = await createStripeCheckoutSession({
+        const checkoutUrl = await startSubscriptionCheckout({
           baseUrl,
-          customerEmail: organization.billingEmail,
-          customerId: organization.stripeCustomerId,
+          customerEmail: organization.billingEmail || user.email,
           organizationId: organization.id,
           organizationSlug: organization.slug,
-          priceId: price.stripeId,
+          plan,
           purchasedById: user.id,
-          seatsUsed: organization._count.memberships,
         });
 
-        // biome-ignore lint/style/noNonNullAssertion: Checkout sessions always have a URL
-        return redirect(checkoutSession.url!);
+        return redirect(checkoutUrl);
       }
     }
   } catch (error) {

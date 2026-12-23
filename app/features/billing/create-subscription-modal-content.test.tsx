@@ -16,10 +16,12 @@ import type { Factory } from "~/utils/types";
 
 const createProps: Factory<CreateSubscriptionModalContentProps> = ({
   currentSeats = faker.number.int({ max: 5, min: 1 }),
-  planLimits = { high: 25, low: 1, mid: 10 },
+  planLimits = { high: 25, mid: 5 },
+  prices = {},
 } = {}) => ({
   currentSeats,
   planLimits,
+  prices,
 });
 
 describe("CreateSubscriptionModalContent component", () => {
@@ -40,21 +42,17 @@ describe("CreateSubscriptionModalContent component", () => {
     expect(annualTab).toHaveAttribute("aria-selected", "true");
     expect(monthlyTab).toHaveAttribute("aria-selected", "false");
 
-    // should render three "Subscribe Now" buttons for annual plans
+    // should render two "Subscribe Now" buttons for annual plans
     const annualButtons = screen.getAllByRole("button", {
       name: "Subscribe Now",
     });
-    expect(annualButtons).toHaveLength(3);
+    expect(annualButtons).toHaveLength(2);
     // and each should carry the correct priceId
     expect(annualButtons[0]).toHaveAttribute(
       "value",
-      priceLookupKeysByTierAndInterval.low.annual,
-    );
-    expect(annualButtons[1]).toHaveAttribute(
-      "value",
       priceLookupKeysByTierAndInterval.mid.annual,
     );
-    expect(annualButtons[2]).toHaveAttribute(
+    expect(annualButtons[1]).toHaveAttribute(
       "value",
       priceLookupKeysByTierAndInterval.high.annual,
     );
@@ -74,32 +72,28 @@ describe("CreateSubscriptionModalContent component", () => {
 
     // should show the annual savings message
     expect(
-      screen.getByText("Save up to 20% on the annual plan."),
+      screen.getByText("Pay for 10 months and get 12 on the annual plan."),
     ).toBeInTheDocument();
 
-    // should render three "Subscribe Now" buttons for monthly plans
+    // should render two "Subscribe Now" buttons for monthly plans
     const monthlyButtons = screen.getAllByRole("button", {
       name: "Subscribe Now",
     });
-    expect(monthlyButtons).toHaveLength(3);
+    expect(monthlyButtons).toHaveLength(2);
     expect(monthlyButtons[0]).toHaveAttribute(
-      "value",
-      priceLookupKeysByTierAndInterval.low.monthly,
-    );
-    expect(monthlyButtons[1]).toHaveAttribute(
       "value",
       priceLookupKeysByTierAndInterval.mid.monthly,
     );
-    expect(monthlyButtons[2]).toHaveAttribute(
+    expect(monthlyButtons[1]).toHaveAttribute(
       "value",
       priceLookupKeysByTierAndInterval.high.monthly,
     );
   });
 
-  test("given: 2 seats in use (low limit = 1), should: disable Hobby and show warning", () => {
+  test("given: 6 seats in use (mid limit = 5), should: disable Team and show warning", () => {
     const props = createProps({
-      currentSeats: 2,
-      planLimits: { high: 25, low: 1, mid: 10 },
+      currentSeats: 6,
+      planLimits: { high: 25, mid: 5 },
     });
     const RouterStub = createRoutesStub([
       {
@@ -109,51 +103,42 @@ describe("CreateSubscriptionModalContent component", () => {
     ]);
     render(<RouterStub initialEntries={["/"]} />);
 
-    // find the three "Subscribe Now" buttons in order: low, mid, high
+    // the two "Subscribe Now" buttons in order: mid, high
     const subscribeButtons = screen.getAllByRole("button", {
       name: "Subscribe Now",
     });
-    expect(subscribeButtons).toHaveLength(3);
+    expect(subscribeButtons).toHaveLength(2);
 
-    // Hobby (low) button
+    // Team (mid) button
     expect(subscribeButtons[0]).toHaveAttribute(
-      "value",
-      priceLookupKeysByTierAndInterval.low.annual,
-    );
-    expect(subscribeButtons[0]).toBeDisabled();
-
-    // Startup (mid) button
-    expect(subscribeButtons[1]).toHaveAttribute(
       "value",
       priceLookupKeysByTierAndInterval.mid.annual,
     );
-    expect(subscribeButtons[1]).toBeEnabled();
+    expect(subscribeButtons[0]).toBeDisabled();
 
-    // Business (high) button
-    expect(subscribeButtons[2]).toHaveAttribute(
+    // Company (high) button
+    expect(subscribeButtons[1]).toHaveAttribute(
       "value",
       priceLookupKeysByTierAndInterval.high.annual,
     );
-    expect(subscribeButtons[2]).toBeEnabled();
+    expect(subscribeButtons[1]).toBeEnabled();
 
     // warning alert appears
     const alert = screen.getByRole("alert");
-    // title
     expect(
       within(alert).getByText(/why are some plans disabled\?/i),
     ).toBeVisible();
-    // description
     expect(
       within(alert).getByText(
-        /you currently have 2 users, and the hobby plan only supports 1 user\. please choose a plan that supports at least 2 seats\./i,
+        /you currently have 6 users, and the team plan only supports 5 user\. please choose a plan that supports at least 6 seats\./i,
       ),
     ).toBeVisible();
   });
 
-  test("given: 12 seats in use (low=1, mid=10), should: disable Hobby & Startup and show combined warning", () => {
+  test("given: 30 seats in use (mid=5, high=25), should: disable both plans and show combined warning", () => {
     const props = createProps({
-      currentSeats: 12,
-      planLimits: { high: 25, low: 1, mid: 10 },
+      currentSeats: 30,
+      planLimits: { high: 25, mid: 5 },
     });
     const RouterStub = createRoutesStub([
       {
@@ -163,27 +148,40 @@ describe("CreateSubscriptionModalContent component", () => {
     ]);
     render(<RouterStub initialEntries={["/"]} />);
 
-    // find the three "Subscribe Now" buttons
     const subscribeButtons = screen.getAllByRole("button", {
       name: "Subscribe Now",
     });
-    expect(subscribeButtons).toHaveLength(3);
-
-    // Hobby & Startup should be disabled
+    expect(subscribeButtons).toHaveLength(2);
     expect(subscribeButtons[0]).toBeDisabled();
     expect(subscribeButtons[1]).toBeDisabled();
-    // Business remains enabled
-    expect(subscribeButtons[2]).toBeEnabled();
 
-    // warning alert mentions both plans
     const alert = screen.getByRole("alert");
     expect(
-      within(alert).getByText(/why are some plans disabled\?/i),
-    ).toBeVisible();
-    expect(
       within(alert).getByText(
-        /you currently have 12 users, and the hobby plan only supports 1 user while the startup plan only supports 10 users\. please choose a plan that supports at least 12 seats\./i,
+        /you currently have 30 users, and the team plan only supports 5 user while the company plan only supports 25 users\. please choose a plan that supports at least 30 seats\./i,
       ),
     ).toBeVisible();
+  });
+
+  test("given: prices in naira, should: show them in naira, and a dash for a plan without a price", () => {
+    const props = createProps({
+      prices: {
+        [priceLookupKeysByTierAndInterval.mid.annual]: {
+          amount: 27_500.5,
+          currency: "ngn",
+        },
+      },
+    });
+    const RouterStub = createRoutesStub([
+      {
+        Component: () => <CreateSubscriptionModalContent {...props} />,
+        path: "/",
+      },
+    ]);
+    render(<RouterStub initialEntries={["/"]} />);
+
+    expect(screen.getByText("₦27,500.50")).toBeInTheDocument();
+    expect(screen.getByText("—")).toBeInTheDocument();
+    expect(screen.queryByText(/\$/)).not.toBeInTheDocument();
   });
 });

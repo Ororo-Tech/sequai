@@ -10,6 +10,8 @@ import {
   OPEN_CHECKOUT_SESSION_INTENT,
   priceLookupKeysByTierAndInterval,
 } from "./billing-constants";
+import type { PlanPrices } from "./billing-helpers";
+import { formatBillingAmount } from "./billing-helpers";
 import {
   FeatureListItem,
   FeaturesList,
@@ -34,15 +36,24 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/components/ui/tabs";
 export type CreateSubscriptionModalContentProps = {
   /** how many seats your org is currently using */
   currentSeats: number;
-  /** max seats per tier (e.g. { low: 1, mid: 10, high: 25 }) */
+  /** max seats per tier (e.g. { mid: 5, high: 25 }) */
   planLimits: Record<Tier, number>;
+  /** what each plan costs, in the currency it's priced in */
+  prices: PlanPrices;
 };
 
 export function CreateSubscriptionModalContent({
   currentSeats,
   planLimits,
+  prices,
 }: CreateSubscriptionModalContentProps) {
-  const { t } = useTranslation("billing", { keyPrefix: "pricing" });
+  const { t, i18n } = useTranslation("billing", { keyPrefix: "pricing" });
+  const priceLabel = (lookupKey: string) => {
+    const price = prices[lookupKey];
+    return price
+      ? formatBillingAmount(price.amount, price.currency, i18n.language)
+      : "—";
+  };
   const { t: tModal } = useTranslation("billing", {
     keyPrefix: "noCurrentPlanModal",
   });
@@ -51,18 +62,12 @@ export function CreateSubscriptionModalContent({
   const navigation = useNavigation();
   const isSubmitting =
     navigation.formData?.get("intent") === OPEN_CHECKOUT_SESSION_INTENT;
-  const isSubscribingToLowMonthlyPlan =
-    navigation.formData?.get("lookupKey") ===
-    priceLookupKeysByTierAndInterval.low.monthly;
   const isSubscribingToMidMonthlyPlan =
     navigation.formData?.get("lookupKey") ===
     priceLookupKeysByTierAndInterval.mid.monthly;
   const isSubscribingToHighMonthlyPlan =
     navigation.formData?.get("lookupKey") ===
     priceLookupKeysByTierAndInterval.high.monthly;
-  const isSubscribingToLowAnnualPlan =
-    navigation.formData?.get("lookupKey") ===
-    priceLookupKeysByTierAndInterval.low.annual;
   const isSubscribingToMidAnnualPlan =
     navigation.formData?.get("lookupKey") ===
     priceLookupKeysByTierAndInterval.mid.annual;
@@ -79,10 +84,8 @@ export function CreateSubscriptionModalContent({
   ): Partial<ComponentProps<typeof Button>> => {
     const isSubscribing = {
       "annual-high": isSubscribingToHighAnnualPlan,
-      "annual-low": isSubscribingToLowAnnualPlan,
       "annual-mid": isSubscribingToMidAnnualPlan,
       "monthly-high": isSubscribingToHighMonthlyPlan,
-      "monthly-low": isSubscribingToLowMonthlyPlan,
       "monthly-mid": isSubscribingToMidMonthlyPlan,
     }[`${interval}-${tier}`];
 
@@ -102,7 +105,7 @@ export function CreateSubscriptionModalContent({
   };
 
   // figure out which tiers can’t cover your seats:
-  const unavailable = (["low", "mid", "high"] as Tier[]).filter(
+  const unavailable = (["mid", "high"] as Tier[]).filter(
     (tier) => planLimits[tier] < currentSeats,
   );
 
@@ -152,52 +155,6 @@ export function CreateSubscriptionModalContent({
           <TabsContent value="monthly">
             <TierContainer>
               <TierGrid>
-                {/* Low Tier */}
-                <TierCard>
-                  <TierCardHeader>
-                    <TierCardTitle>{t("plans.low.title")}</TierCardTitle>
-
-                    <TierCardPrice>
-                      <Trans
-                        components={{
-                          1: (
-                            <span className="text-muted-foreground text-sm font-normal" />
-                          ),
-                        }}
-                        i18nKey="pricing.price"
-                        ns="billing"
-                        values={{ price: "$17" }}
-                      />
-                    </TierCardPrice>
-
-                    <TierCardDescription>
-                      {t("plans.low.description")}
-                    </TierCardDescription>
-
-                    <Button
-                      className="w-full"
-                      type="submit"
-                      {...getButtonProps("monthly", "low")}
-                    />
-                  </TierCardHeader>
-
-                  <Separator />
-
-                  <TierCardContent>
-                    <FeaturesListTitle>
-                      {t("plans.low.featuresTitle")}
-                    </FeaturesListTitle>
-                    <FeaturesList>
-                      {getFeatures("low").map((feature) => (
-                        <FeatureListItem key={feature}>
-                          <CheckIcon />
-                          {feature}
-                        </FeatureListItem>
-                      ))}
-                    </FeaturesList>
-                  </TierCardContent>
-                </TierCard>
-
                 {/* Mid Tier */}
                 <TierCard>
                   <TierCardHeader>
@@ -212,7 +169,11 @@ export function CreateSubscriptionModalContent({
                         }}
                         i18nKey="pricing.price"
                         ns="billing"
-                        values={{ price: "$30" }}
+                        values={{
+                          price: priceLabel(
+                            priceLookupKeysByTierAndInterval.mid.monthly,
+                          ),
+                        }}
                       />
                     </TierCardPrice>
 
@@ -262,7 +223,11 @@ export function CreateSubscriptionModalContent({
                         }}
                         i18nKey="pricing.price"
                         ns="billing"
-                        values={{ price: "$55" }}
+                        values={{
+                          price: priceLabel(
+                            priceLookupKeysByTierAndInterval.high.monthly,
+                          ),
+                        }}
                       />
                     </TierCardPrice>
 
@@ -301,57 +266,6 @@ export function CreateSubscriptionModalContent({
           <TabsContent value="annual">
             <TierContainer>
               <TierGrid className="@6xl/tiers:grid-cols-4">
-                {/* Low Tier */}
-                <TierCard>
-                  <TierCardHeader>
-                    <TierCardTitle>{t("plans.low.title")}</TierCardTitle>
-
-                    <TierCardPrice>
-                      {
-                        <Trans
-                          components={{
-                            1: (
-                              <span className="text-muted-foreground text-sm font-normal" />
-                            ),
-                          }}
-                          i18nKey="pricing.price"
-                          ns="billing"
-                          values={{ price: "$15" }}
-                        />
-                      }
-
-                      <OfferBadge>-10%</OfferBadge>
-                    </TierCardPrice>
-
-                    <TierCardDescription>
-                      {t("plans.low.description")}
-                    </TierCardDescription>
-
-                    <Button
-                      className="w-full"
-                      type="submit"
-                      {...getButtonProps("annual", "low")}
-                    />
-                  </TierCardHeader>
-
-                  <Separator />
-
-                  <TierCardContent>
-                    <FeaturesListTitle>
-                      {t("plans.low.featuresTitle")}
-                    </FeaturesListTitle>
-
-                    <FeaturesList>
-                      {getFeatures("low").map((feature) => (
-                        <FeatureListItem key={feature}>
-                          <CheckIcon />
-                          {feature}
-                        </FeatureListItem>
-                      ))}
-                    </FeaturesList>
-                  </TierCardContent>
-                </TierCard>
-
                 {/* Mid Tier */}
                 <TierCard>
                   <TierCardHeader>
@@ -364,12 +278,16 @@ export function CreateSubscriptionModalContent({
                             <span className="text-muted-foreground text-sm font-normal" />
                           ),
                         }}
-                        i18nKey="pricing.price"
+                        i18nKey="pricing.priceAnnual"
                         ns="billing"
-                        values={{ price: "$25" }}
+                        values={{
+                          price: priceLabel(
+                            priceLookupKeysByTierAndInterval.mid.annual,
+                          ),
+                        }}
                       />
 
-                      <OfferBadge>-15%</OfferBadge>
+                      <OfferBadge>{t("twoMonthsFree")}</OfferBadge>
                     </TierCardPrice>
 
                     <TierCardDescription>
@@ -416,12 +334,16 @@ export function CreateSubscriptionModalContent({
                             <span className="text-muted-foreground text-sm font-normal" />
                           ),
                         }}
-                        i18nKey="pricing.price"
+                        i18nKey="pricing.priceAnnual"
                         ns="billing"
-                        values={{ price: "$45" }}
+                        values={{
+                          price: priceLabel(
+                            priceLookupKeysByTierAndInterval.high.annual,
+                          ),
+                        }}
                       />
 
-                      <OfferBadge>-20%</OfferBadge>
+                      <OfferBadge>{t("twoMonthsFree")}</OfferBadge>
                     </TierCardPrice>
 
                     <TierCardDescription>

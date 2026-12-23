@@ -27,7 +27,7 @@ type OrganizationSwitcherOrganization = {
   name: Organization["name"];
   logo: Organization["imageUrl"];
   slug: Organization["slug"];
-  tier: Tier;
+  tier: Tier | "free";
 };
 
 export type OrganizationSwitcherProps = {

@@ -376,6 +376,8 @@ export default {
       "Das ist nicht der aktuelle Schritt des Verkaufs. Lade die Seite neu.",
     documentNotDraft: "Dieses Dokument wurde bereits gesendet.",
     documentNotSent: "Sende das Dokument zuerst.",
+    documentLimitReached:
+      "Der kostenlose Plan enthält 5 Dokumente pro Monat, und du hast sie aufgebraucht. Upgrade unter Einstellungen → Abrechnung, um mehr zu senden.",
     documentNotAwaitingAnswer: "Dieses Dokument wartet auf keine Antwort.",
     documentAccepted: "Angenommene Dokumente können nicht geändert werden.",
     notPaymentStep: "Dieser Schritt wartet auf keine Zahlung.",

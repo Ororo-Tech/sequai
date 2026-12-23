@@ -8,11 +8,10 @@ z.config({ jitless: true });
 export const PAYMENT_OPTIONS = [
   "bankTransfer",
   "paystack",
-  "stripe",
 ] as const satisfies readonly PaymentOption[];
 
 /** The options that send the customer to a payment provider. */
-export const ONLINE_PAYMENT_OPTIONS = ["paystack", "stripe"] as const;
+export const ONLINE_PAYMENT_OPTIONS = ["paystack"] as const;
 
 /** How a workflow (and each deal on it) takes payment. */
 export type PaymentSettings = {

@@ -23,7 +23,7 @@ export const loader = ({ params }: Route.LoaderArgs) =>
   redirect(`/d/${params.token}`);
 
 /**
- * Starts a Stripe or Paystack payment for the deal's current step and returns
+ * Starts a Paystack payment for the deal's current step and returns
  * the provider's checkout URL, which the page then opens. Errors come back as
  * a message to show on the page.
  */

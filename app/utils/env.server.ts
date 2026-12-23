@@ -24,8 +24,8 @@ const schema = z.object({
   MOCKS: z.literal("true").optional(),
   NODE_ENV: z.enum(["production", "development", "test"] as const),
   RESEND_API_KEY: z.string().optional(),
-  STRIPE_SECRET_KEY: z.string(),
-  STRIPE_WEBHOOK_SECRET: z.string(),
+  /** Charges sale payments and the app's own subscriptions. */
+  PAYSTACK_SECRET_KEY: z.string().optional(),
 });
 
 declare global {
