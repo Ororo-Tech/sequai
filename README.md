@@ -58,8 +58,8 @@ The logo is a rounded lowercase `sequai` wordmark over a forward-pointing green
 arrow. The files live in `public/`: `sequai-logo.svg` (for light backgrounds),
 `sequai-logo-dark-mode.svg`, `sequai-icon.svg` (the `s` tile used for the
 favicon), `sequai-logo-email.png` (emails), `apple-touch-icon.png` and
-`sequai-og.png` (link previews). Colours: Deep Forest `#153F32`, Fresh Green
-`#A9D98D`, Soft Canvas `#F5F6EF`, Charcoal `#26332D`, Sage Mist `#DDE9DF`.
+`sequai-og.png` (link previews). Colours: Emerald `#0F6B4B`, Fresh Green
+`#A9D98D`, Cool Slate `#F6F7F9`, Ink `#1F2933`, Slate Mist `#E1E5EA`.
 
 Emails sent to your team show the Sequai logo. Emails a business sends its
 customers show that business's logo and name, with "Powered by" Sequai at the
