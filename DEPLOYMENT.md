@@ -40,7 +40,7 @@ with `docker network create web` (`npm run db:up` doesn't need it).
    - **Allowed Callback URLs:** `https://sequai.app/auth/callback`
      (keep `http://localhost:3001/auth/callback` for local dev).
 4. **Paystack** (Settings → API Keys & Webhooks): set the webhook URL to
-   `https://sequai.app/api/v1/paystack/webhooks`. It receives sale
+   `https://sequai.app/api/v1/paystack/webhook`. It receives sale
    payments and subscription events.
    Then, once, create the subscription plans with the live key,
    from the server, after the first deploy:

@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
-import { action as paystackWebhook } from "../api+/v1+/paystack.webhooks";
+import { action as paystackWebhook } from "../api+/v1+/paystack.webhook";
 import { action as payAction } from "./$token_.pay";
 import { createPopulatedCustomer } from "~/features/customers/customers-factories.server";
 import {
@@ -144,21 +144,18 @@ async function sendPaystackWebhook(reference: string) {
     data: { reference },
     event: "charge.success",
   });
-  const request = new Request(
-    "http://localhost:3000/api/v1/paystack/webhooks",
-    {
-      body: payload,
-      headers: {
-        "x-paystack-signature": crypto
-          .createHmac("sha512", process.env.PAYSTACK_SECRET_KEY ?? "")
-          .update(payload, "utf8")
-          .digest("hex"),
-      },
-      method: "POST",
+  const request = new Request("http://localhost:3000/api/v1/paystack/webhook", {
+    body: payload,
+    headers: {
+      "x-paystack-signature": crypto
+        .createHmac("sha512", process.env.PAYSTACK_SECRET_KEY ?? "")
+        .update(payload, "utf8")
+        .digest("hex"),
     },
-  );
+    method: "POST",
+  });
   const params = {};
-  const pattern = "/api/v1/paystack/webhooks";
+  const pattern = "/api/v1/paystack/webhook";
   return await paystackWebhook({
     context: await createTestContextProvider({ params, pattern, request }),
     params,
