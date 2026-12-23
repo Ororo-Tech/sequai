@@ -34,7 +34,6 @@ export default {
     onlineDescription:
       "Bezahle {{organization}} sicher online. Deine Quittung kommt, sobald die Zahlung durch ist.",
     payWithPaystack: "Mit Paystack bezahlen",
-    payWithStripe: "Mit Stripe bezahlen",
     redirecting: "Du wirst zur sicheren Zahlungsseite weitergeleitet …",
     processing:
       "Danke! Wir bestätigen deine Zahlung. Diese Seite aktualisiert sich von selbst.",

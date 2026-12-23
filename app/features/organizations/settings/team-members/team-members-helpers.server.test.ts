@@ -14,8 +14,8 @@ import {
   mapOrganizationDataToTeamMemberSettingsProps,
   tokenToInviteLink,
 } from "./team-members-helpers.server";
-import type { StripeSubscriptionWithItemsAndPriceAndProduct } from "~/features/billing/billing-factories.server";
-import { createPopulatedStripeSubscriptionWithItemsAndPriceAndProduct } from "~/features/billing/billing-factories.server";
+import type { SubscriptionWithPlan } from "~/features/billing/billing-factories.server";
+import { createPopulatedSubscriptionWithPlan } from "~/features/billing/billing-factories.server";
 import { createPopulatedUserAccount } from "~/features/user-accounts/user-accounts-factories.server";
 import { OrganizationMembershipRole } from "~/generated/client";
 
@@ -23,12 +23,12 @@ const createOrganizationWithLinksAndMembers = ({
   emailInviteCount,
   inviteLinkCount,
   memberCount,
-  stripeSubscription,
+  subscription,
 }: {
   emailInviteCount: number;
   inviteLinkCount: number;
   memberCount: number;
-  stripeSubscription?: StripeSubscriptionWithItemsAndPriceAndProduct;
+  subscription?: SubscriptionWithPlan;
 }): OrganizationWithMembers => {
   const organization = createPopulatedOrganization();
   const memberships = Array.from({ length: memberCount }, () =>
@@ -57,19 +57,15 @@ const createOrganizationWithLinksAndMembers = ({
       ]),
     }),
   );
-  const stripeSubscriptions = stripeSubscription
-    ? [
-        createPopulatedStripeSubscriptionWithItemsAndPriceAndProduct(
-          stripeSubscription,
-        ),
-      ]
+  const subscriptions = subscription
+    ? [createPopulatedSubscriptionWithPlan(subscription)]
     : [];
   return {
     ...organization,
     memberships,
     organizationEmailInviteLink: emailInvites,
     organizationInviteLinks: links,
-    stripeSubscriptions,
+    subscriptions,
   };
 };
 
@@ -350,14 +346,14 @@ describe("mapOrganizationDataToTeamMemberSettingsProps()", () => {
 
   test("given: an organization that has reached the subscription seat limit, should: return correct props with organizationIsFull true", () => {
     const currentUsersRole = OrganizationMembershipRole.member;
-    const stripeSubscriptionOverride = {
-      items: [{ price: { product: { maxSeats: 1 } } }],
-    } as unknown as StripeSubscriptionWithItemsAndPriceAndProduct;
+    const subscriptionOverride = createPopulatedSubscriptionWithPlan({
+      plan: { maxSeats: 1 },
+    });
     const organization = createOrganizationWithLinksAndMembers({
       emailInviteCount: 0,
       inviteLinkCount: 0,
       memberCount: 1,
-      stripeSubscription: stripeSubscriptionOverride,
+      subscription: subscriptionOverride,
     });
     organization.memberships[0]!.role = currentUsersRole;
     const request = new Request("http://localhost");
@@ -399,15 +395,14 @@ describe("mapOrganizationDataToTeamMemberSettingsProps()", () => {
 
   test("given: an organization that has reached the subscription seat limit, should: return undefined for inviteLink even if link exists", () => {
     const currentUsersRole = OrganizationMembershipRole.member;
-    const stripeSubscriptionOverride =
-      createPopulatedStripeSubscriptionWithItemsAndPriceAndProduct({
-        items: [{ price: { product: { maxSeats: 1 } } }],
-      });
+    const subscriptionOverride = createPopulatedSubscriptionWithPlan({
+      plan: { maxSeats: 1 },
+    });
     const organization = createOrganizationWithLinksAndMembers({
       emailInviteCount: 0,
       inviteLinkCount: 1, // Create a link that should be ignored
       memberCount: 1,
-      stripeSubscription: stripeSubscriptionOverride,
+      subscription: subscriptionOverride,
     });
     organization.memberships[0]!.role = currentUsersRole;
     const request = new Request("http://localhost");
@@ -479,7 +474,7 @@ describe("mapOrganizationDataToTeamMemberSettingsProps()", () => {
         }),
       ],
       organizationInviteLinks: [],
-      stripeSubscriptions: [],
+      subscriptions: [],
     };
 
     const request = new Request("http://localhost");

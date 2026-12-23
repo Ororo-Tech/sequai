@@ -17,9 +17,11 @@ import type { Factory } from "~/utils/types";
 const createProps: Factory<CreateSubscriptionModalContentProps> = ({
   currentSeats = faker.number.int({ max: 5, min: 1 }),
   planLimits = { high: 25, low: 1, mid: 10 },
+  prices = {},
 } = {}) => ({
   currentSeats,
   planLimits,
+  prices,
 });
 
 describe("CreateSubscriptionModalContent component", () => {
@@ -185,5 +187,32 @@ describe("CreateSubscriptionModalContent component", () => {
         /you currently have 12 users, and the hobby plan only supports 1 user while the startup plan only supports 10 users\. please choose a plan that supports at least 12 seats\./i,
       ),
     ).toBeVisible();
+  });
+
+  test("given: prices from Stripe in naira, should: show them in naira, and a dash for a plan without a price", () => {
+    const props = createProps({
+      prices: {
+        [priceLookupKeysByTierAndInterval.low.annual]: {
+          amount: 15_000,
+          currency: "ngn",
+        },
+        [priceLookupKeysByTierAndInterval.mid.annual]: {
+          amount: 27_500.5,
+          currency: "ngn",
+        },
+      },
+    });
+    const RouterStub = createRoutesStub([
+      {
+        Component: () => <CreateSubscriptionModalContent {...props} />,
+        path: "/",
+      },
+    ]);
+    render(<RouterStub initialEntries={["/"]} />);
+
+    expect(screen.getByText("₦15,000")).toBeInTheDocument();
+    expect(screen.getByText("₦27,500.50")).toBeInTheDocument();
+    expect(screen.getByText("—")).toBeInTheDocument();
+    expect(screen.queryByText(/\$/)).not.toBeInTheDocument();
   });
 });

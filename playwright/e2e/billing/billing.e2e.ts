@@ -10,12 +10,7 @@ import {
 } from "playwright/utils";
 
 import { priceLookupKeysByTierAndInterval } from "~/features/billing/billing-constants";
-import {
-  createPopulatedStripeSubscriptionScheduleWithPhasesAndPrice,
-  createPopulatedStripeSubscriptionWithItemsAndPrice,
-} from "~/features/billing/billing-factories.server";
-import { retrieveStripePriceWithProductFromDatabaseByLookupKey } from "~/features/billing/stripe-prices-model.server";
-import { saveSubscriptionScheduleWithPhasesAndPriceToDatabase } from "~/features/billing/stripe-subscription-schedule-model.server";
+import { createPopulatedSubscriptionWithPlan } from "~/features/billing/billing-factories.server";
 import { createPopulatedOrganization } from "~/features/organizations/organizations-factories.server";
 import {
   addMembersToOrganizationInDatabaseById,
@@ -29,10 +24,7 @@ import {
   saveUserAccountToDatabase,
 } from "~/features/user-accounts/user-accounts-model.server";
 import type { Organization } from "~/generated/client";
-import {
-  OrganizationMembershipRole,
-  StripeSubscriptionStatus,
-} from "~/generated/client";
+import { OrganizationMembershipRole } from "~/generated/client";
 import { teardownOrganizationAndMember } from "~/test/test-utils";
 
 const createPath = (organizationSlug: Organization["slug"]) =>
@@ -179,7 +171,7 @@ test.describe("billing page", () => {
     await expect(dl.locator("dt", { hasText: /current plan/i })).toBeVisible();
     await expect(dl.locator("dd", { hasText: /business/i })).toBeVisible();
     await expect(
-      dl.locator("dd", { hasText: /\$85 per user billed monthly/i }),
+      dl.locator("dd", { hasText: /₦30,000 billed monthly/i }),
     ).toBeVisible();
 
     // Users → 1 / 25
@@ -189,11 +181,6 @@ test.describe("billing page", () => {
       page.getByRole("button", { name: /manage plan/i }),
     ).toBeVisible();
 
-    // Projected Total → $85
-    await expect(
-      dl.locator("dt", { hasText: /projected total/i }),
-    ).toBeVisible();
-    await expect(dl.locator("dd", { hasText: /^\$85$/i })).toBeVisible();
     await expect(
       page.getByRole("link", { name: /manage users/i }),
     ).toHaveAttribute(
@@ -213,7 +200,7 @@ test.describe("billing page", () => {
       dl.locator("dd", { hasText: nextBillingDateText }),
     ).toBeVisible();
     await expect(
-      page.getByRole("button", { name: /view invoices/i }),
+      page.getByRole("button", { name: /manage payment method/i }),
     ).toBeDisabled();
 
     // Open the modal to pick a plan
@@ -241,9 +228,7 @@ test.describe("billing page", () => {
     const hobbyAnnual = activePanel().locator(
       '[data-slot=card]:has([data-slot=card-title]:has-text("Hobby"))',
     );
-    await expect(
-      hobbyAnnual.getByText(/\$15\s*\/user per month/i),
-    ).toBeVisible();
+    await expect(hobbyAnnual.getByText(/₦50,000\s*\/year/i)).toBeVisible();
     await expect(hobbyAnnual.getByText(/-10%/i)).toBeVisible();
     await expect(
       hobbyAnnual.getByRole("button", { name: /subscribe now/i }),
@@ -253,9 +238,7 @@ test.describe("billing page", () => {
     const startupAnnual = activePanel().locator(
       '[data-slot=card]:has([data-slot=card-title]:has-text("Startup"))',
     );
-    await expect(
-      startupAnnual.getByText(/\$25\s*\/user per month/i),
-    ).toBeVisible();
+    await expect(startupAnnual.getByText(/₦150,000\s*\/year/i)).toBeVisible();
     await expect(startupAnnual.getByText(/-15%/i)).toBeVisible();
     await expect(
       startupAnnual.getByRole("button", { name: /subscribe now/i }),
@@ -265,9 +248,7 @@ test.describe("billing page", () => {
     const businessAnnual = activePanel().locator(
       '[data-slot=card]:has([data-slot=card-title]:has-text("Business"))',
     );
-    await expect(
-      businessAnnual.getByText(/\$45\s*\/user per month/i),
-    ).toBeVisible();
+    await expect(businessAnnual.getByText(/₦300,000\s*\/year/i)).toBeVisible();
     await expect(businessAnnual.getByText(/-20%/i)).toBeVisible();
     await expect(
       businessAnnual.getByRole("button", { name: /subscribe now/i }),
@@ -291,37 +272,31 @@ test.describe("billing page", () => {
 
     const monthly = activePanel();
 
-    // Hobby @ $17
+    // Hobby @ ₦5,000
     const hobbyMonthly = monthly.locator(
       '[data-slot=card]:has([data-slot=card-title]:has-text("Hobby"))',
     );
-    await expect(
-      hobbyMonthly.getByText(/\$17\s*\/user per month/i),
-    ).toBeVisible();
+    await expect(hobbyMonthly.getByText(/₦5,000\s*\/month/i)).toBeVisible();
     await expect(hobbyMonthly.getByText(/-10%/i)).toHaveCount(0);
     await expect(
       hobbyMonthly.getByRole("button", { name: /subscribe now/i }),
     ).toHaveAttribute("value", "monthly_hobby_planv2");
 
-    // Startup @ $30
+    // Startup @ ₦15,000
     const startupMonthly = monthly.locator(
       '[data-slot=card]:has([data-slot=card-title]:has-text("Startup"))',
     );
-    await expect(
-      startupMonthly.getByText(/\$30\s*\/user per month/i),
-    ).toBeVisible();
+    await expect(startupMonthly.getByText(/₦15,000\s*\/month/i)).toBeVisible();
     await expect(startupMonthly.getByText(/-15%/i)).toHaveCount(0);
     await expect(
       startupMonthly.getByRole("button", { name: /subscribe now/i }),
     ).toHaveAttribute("value", "monthly_startup_planv2");
 
-    // Business @ $55
+    // Business @ ₦30,000
     const businessMonthly = monthly.locator(
       '[data-slot=card]:has([data-slot=card-title]:has-text("Business"))',
     );
-    await expect(
-      businessMonthly.getByText(/\$55\s*\/user per month/i),
-    ).toBeVisible();
+    await expect(businessMonthly.getByText(/₦30,000\s*\/month/i)).toBeVisible();
     await expect(businessMonthly.getByText(/-20%/i)).toHaveCount(0);
     await expect(
       businessMonthly.getByRole("button", { name: /subscribe now/i }),
@@ -479,7 +454,7 @@ test.describe("billing page", () => {
     await deleteUserAccountFromDatabaseById(otherUser.id);
   });
 
-  test("given: the user is an admin or an owner and the organization is NOT on a free trial, should: let the user switch plans, view their invoices, and switch their billing email", async ({
+  test("given: the user is an admin or an owner and the organization is NOT on a free trial, should: let the user switch plans, manage their payment method, and switch their billing email", async ({
     page,
   }) => {
     const role = faker.helpers.arrayElement([
@@ -522,15 +497,13 @@ test.describe("billing page", () => {
     const planDl = planForm.locator("dl");
 
     // pull subscription & price info
-    const subscription = organization.stripeSubscriptions[0]!;
-    const item = subscription.items[0]!;
-    const price = item.price;
-    const interval = price.interval === "month" ? "monthly" : "annually";
-    const unitAmount = price.unitAmount / 100;
-    const maxSeats = price.product.maxSeats;
+    const subscription = organization.subscriptions[0]!;
+    const { plan } = subscription;
+    const interval = plan.interval === "monthly" ? "monthly" : "annually";
+    const price = (plan.amountMinor / 100).toLocaleString("en-US");
+    const maxSeats = plan.maxSeats;
     const seatsUsed = 1;
-    const projectedTotal = unitAmount * seatsUsed;
-    const nextDate = item.currentPeriodEnd.toLocaleDateString("en-US", {
+    const nextDate = subscription.currentPeriodEnd.toLocaleDateString("en-US", {
       day: "numeric",
       month: "long",
       year: "numeric",
@@ -542,15 +515,12 @@ test.describe("billing page", () => {
     ).toBeVisible();
     await expect(
       planDl.locator("dd", {
-        hasText: new RegExp(price.product.name, "i"),
+        hasText: new RegExp(plan.name.split(" ")[0]!, "i"),
       }),
     ).toBeVisible();
     await expect(
       planDl.locator("dd", {
-        hasText: new RegExp(
-          String.raw`\$${unitAmount}\s*per user billed ${interval}`,
-          "i",
-        ),
+        hasText: new RegExp(String.raw`₦${price}\s*billed ${interval}`, "i"),
       }),
     ).toBeVisible();
 
@@ -573,29 +543,22 @@ test.describe("billing page", () => {
       `/organizations/${organization.slug}/settings/members`,
     );
 
-    // Projected Total
-    await expect(
-      planDl.locator("dt", { hasText: /projected total/i }),
-    ).toBeVisible();
-    await expect(
-      planDl.locator("dd", {
-        hasText: new RegExp(String.raw`^\$${projectedTotal}$`, "i"),
-      }),
-    ).toBeVisible();
-
     // Next Billing Date
     await expect(
       planDl.locator("dt", { hasText: /next billing date/i }),
     ).toBeVisible();
     await expect(planDl.locator("dd", { hasText: nextDate })).toBeVisible();
 
-    // View Invoices
-    const viewInvoices = planForm.getByRole("button", {
-      name: /view invoices/i,
+    // Manage payment method
+    const managePaymentMethod = planForm.getByRole("button", {
+      name: /manage payment method/i,
     });
-    await expect(viewInvoices).toBeVisible();
-    await expect(viewInvoices).toHaveAttribute("name", "intent");
-    await expect(viewInvoices).toHaveAttribute("value", "viewInvoices");
+    await expect(managePaymentMethod).toBeVisible();
+    await expect(managePaymentMethod).toHaveAttribute("name", "intent");
+    await expect(managePaymentMethod).toHaveAttribute(
+      "value",
+      "managePaymentMethod",
+    );
 
     // "Payment Information" section
     await expect(
@@ -747,8 +710,8 @@ test.describe("billing page", () => {
     const { organization, user } = await setupOrganizationAndLoginAsMember({
       page,
       role,
-      subscription: createPopulatedStripeSubscriptionWithItemsAndPrice({
-        cancelAtPeriodEnd: true,
+      subscription: createPopulatedSubscriptionWithPlan({
+        status: "non_renewing",
       }),
     });
 
@@ -764,7 +727,7 @@ test.describe("billing page", () => {
     ).toBeVisible();
 
     const endDate =
-      organization.stripeSubscriptions[0]!.items[0]!.currentPeriodEnd.toLocaleDateString(
+      organization.subscriptions[0]!.currentPeriodEnd.toLocaleDateString(
         "en-US",
         {
           day: "numeric",
@@ -809,14 +772,10 @@ test.describe("billing page", () => {
     const { organization, user } = await setupOrganizationAndLoginAsMember({
       page,
       role,
-      subscription: createPopulatedStripeSubscriptionWithItemsAndPrice({
-        items: [
-          {
-            // make sure there's a currentPeriodEnd in the past
-            currentPeriodEnd: faker.date.past(),
-          },
-        ],
-        status: StripeSubscriptionStatus.canceled,
+      subscription: createPopulatedSubscriptionWithPlan({
+        // make sure there's a currentPeriodEnd in the past
+        currentPeriodEnd: faker.date.past(),
+        status: "cancelled",
       }),
     });
 
@@ -881,150 +840,6 @@ test.describe("billing page", () => {
         name: /choose your plan to reactivate your subscription/i,
       }),
     ).toBeVisible();
-
-    // cleanup
-    await teardownOrganizationAndMember({ organization, user });
-  });
-
-  test("given: the user's subscription is marked to downgrade, should: show a pending-downgrade banner and let the user keep their current subscription", async ({
-    page,
-  }) => {
-    // pick an admin or owner
-    const role = faker.helpers.arrayElement([
-      OrganizationMembershipRole.admin,
-      OrganizationMembershipRole.owner,
-    ]);
-
-    // seed an org with an active subscription
-    const { organization, user } = await setupOrganizationAndLoginAsMember({
-      lookupKey: priceLookupKeysByTierAndInterval.mid.monthly,
-      page,
-      role,
-    });
-    const subscription = organization.stripeSubscriptions[0]!;
-
-    // schedule a downgrade: pick a lower price
-    const lowerPrice =
-      await retrieveStripePriceWithProductFromDatabaseByLookupKey(
-        priceLookupKeysByTierAndInterval.low.monthly,
-      );
-    const schedule =
-      createPopulatedStripeSubscriptionScheduleWithPhasesAndPrice({
-        phases: [{ price: lowerPrice!, startDate: faker.date.soon() }],
-        subscriptionId: subscription.stripeId,
-      });
-    await saveSubscriptionScheduleWithPhasesAndPriceToDatabase(schedule);
-
-    // go to billing
-    await page.goto(createPath(organization.slug));
-
-    // — pending-downgrade banner —
-    const pendingBanner = page.getByRole("alert");
-    await expect(pendingBanner).toBeVisible();
-    await expect(pendingBanner.getByText(/downgrade scheduled/i)).toBeVisible();
-
-    // build expected description
-    const phase = schedule.phases[0]!;
-    const billingInterval =
-      phase.price.interval === "month" ? "monthly" : "annually";
-    const downgradeDate = phase.startDate.toLocaleDateString("en-US", {
-      day: "numeric",
-      month: "long",
-      year: "numeric",
-    });
-    const descRegex = new RegExp(
-      String.raw`Your subscription will downgrade to the hobby \(${billingInterval}\) plan on ${downgradeDate}\.`,
-      "i",
-    );
-    await expect(pendingBanner.getByText(descRegex)).toBeVisible();
-
-    // “Keep current subscription” CTA
-    const keepButton = pendingBanner.getByRole("button", {
-      name: /keep current subscription/i,
-    });
-    await expect(keepButton).toBeVisible();
-
-    // click it → should show success toast and hide the banner
-    await keepButton.click();
-    await expect(
-      page
-        .getByRole("region", { name: /notifications/i })
-        .getByText(/current subscription kept/i),
-    ).toBeVisible();
-    await expect(pendingBanner).toBeHidden();
-
-    await teardownOrganizationAndMember({ organization, user });
-  });
-
-  test("given: the user is on an annual subscription and has a plan change for the same tier but monthly scheduled, should: show the pending downgrade banner", async ({
-    page,
-  }) => {
-    // pick an admin or owner role
-    const role = faker.helpers.arrayElement([
-      OrganizationMembershipRole.admin,
-      OrganizationMembershipRole.owner,
-    ]);
-
-    // seed an org with an ANNUAL “high” (e.g. Business) subscription
-    const { organization, user } = await setupOrganizationAndLoginAsMember({
-      lookupKey: priceLookupKeysByTierAndInterval.high.annual,
-      page,
-      role,
-    });
-    const subscription = organization.stripeSubscriptions[0]!;
-
-    // schedule a switch to the MONTHLY version of the same tier
-    const monthlyPrice =
-      await retrieveStripePriceWithProductFromDatabaseByLookupKey(
-        priceLookupKeysByTierAndInterval.high.monthly,
-      );
-    const schedule =
-      createPopulatedStripeSubscriptionScheduleWithPhasesAndPrice({
-        phases: [
-          {
-            price: monthlyPrice!,
-            startDate: faker.date.soon(),
-          },
-        ],
-        subscriptionId: subscription.stripeId,
-      });
-    await saveSubscriptionScheduleWithPhasesAndPriceToDatabase(schedule);
-
-    // navigate to billing
-    await page.goto(createPath(organization.slug));
-
-    // — pending-downgrade banner —
-    const pendingBanner = page.getByRole("alert");
-    await expect(pendingBanner).toBeVisible();
-    await expect(pendingBanner.getByText(/downgrade scheduled/i)).toBeVisible();
-
-    // build expected description
-    const phase = schedule.phases[0]!;
-    const switchDate = phase.startDate.toLocaleDateString("en-US", {
-      day: "numeric",
-      month: "long",
-      year: "numeric",
-    });
-    const descRegex = new RegExp(
-      String.raw`Your subscription will downgrade to the business \(monthly\) plan on ${switchDate}\.`,
-      "i",
-    );
-    await expect(pendingBanner.getByText(descRegex)).toBeVisible();
-
-    // “Keep current subscription” CTA
-    const keepButton = pendingBanner.getByRole("button", {
-      name: /keep current subscription/i,
-    });
-    await expect(keepButton).toBeVisible();
-
-    // click it → should hide banner and show toast
-    await keepButton.click();
-    await expect(
-      page
-        .getByRole("region", { name: /notifications/i })
-        .getByText(/current subscription kept/i),
-    ).toBeVisible();
-    await expect(pendingBanner).toBeHidden();
 
     // cleanup
     await teardownOrganizationAndMember({ organization, user });

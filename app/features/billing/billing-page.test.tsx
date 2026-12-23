@@ -30,43 +30,42 @@ const createProps: Factory<BillingPageProps> = ({
       low: 1,
       mid: 10,
     },
+    prices: {},
   },
+  currency = "NGN",
   currentInterval = "monthly",
-  currentMonthlyRatePerUser = faker.number.int({ max: 50, min: 5 }),
   currentPeriodEnd = faker.date.future(),
+  currentPrice = faker.number.int({ max: 50, min: 5 }),
   currentSeats = faker.number.int({ max: 50, min: 1 }),
   currentTier = getRandomTier(),
   isCancellingSubscription = false,
   isEnterprisePlan = false,
-  isKeepingCurrentSubscription = false,
   isOnFreeTrial = false,
   isResumingSubscription = false,
-  isViewingInvoices = false,
+  isManagingPaymentMethod = false,
   maxSeats = faker.number.int({ max: 200, min: currentSeats }),
   organizationSlug = faker.string.uuid(),
-  pendingChange,
-  projectedTotal = currentMonthlyRatePerUser * maxSeats,
+  paymentFailed = false,
   subscriptionStatus = "active",
 } = {}) => ({
   billingEmail,
   cancelAtPeriodEnd,
   cancelOrModifySubscriptionModalProps,
   createSubscriptionModalProps,
+  currency,
   currentInterval,
-  currentMonthlyRatePerUser,
   currentPeriodEnd,
+  currentPrice,
   currentSeats,
   currentTier,
   isCancellingSubscription,
   isEnterprisePlan,
-  isKeepingCurrentSubscription,
   isOnFreeTrial,
   isResumingSubscription,
-  isViewingInvoices,
+  isManagingPaymentMethod,
   maxSeats,
   organizationSlug,
-  pendingChange,
-  projectedTotal,
+  paymentFailed,
   subscriptionStatus,
 });
 
@@ -109,14 +108,13 @@ describe("BillingPage component", () => {
     ).toBeInTheDocument();
   });
 
-  test("given: a current monthly rate per user, seats, tier name and projected total, should: show plan details, seats info, projected total, and management buttons", () => {
+  test("given: a plan price, seats and tier name, should: show plan details, seats info and management buttons", () => {
     const props = createProps({
-      currentMonthlyRatePerUser: 10,
       currentPeriodEnd: new Date("2025-03-15T00:00:00.000Z"),
+      currentPrice: 10,
       currentSeats: 3,
       currentTier: "mid",
       maxSeats: 5,
-      projectedTotal: 10 * 5,
     });
 
     const RouterStub = createRoutesStub([
@@ -132,8 +130,8 @@ describe("BillingPage component", () => {
     // Tier name and rate
     expect(screen.getByText(/current plan/i)).toBeInTheDocument();
     expect(screen.getByText(/^startup$/i)).toBeInTheDocument();
-    expect(screen.getByText(/\$10/i)).toBeInTheDocument();
-    expect(screen.getByText(/per user billed monthly/i)).toBeInTheDocument();
+    expect(screen.getByText(/₦10/i)).toBeInTheDocument();
+    expect(screen.getByText(/billed monthly/i)).toBeInTheDocument();
     // One button for mobile and one for desktop. In a real browser, one of
     // the two button will be hidden using `display: none`.
     expect(
@@ -150,15 +148,11 @@ describe("BillingPage component", () => {
       }),
     );
 
-    // Projected total
-    expect(screen.getByText(/projected total/i)).toBeInTheDocument();
-    expect(screen.getByText("$50")).toBeInTheDocument();
-
     // Next billing date
     expect(screen.getByText(/next billing date/i)).toBeInTheDocument();
     expect(screen.getByText(/march 15, 2025/i)).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: /view invoices/i }),
+      screen.getByRole("button", { name: /manage payment method/i }),
     ).toBeInTheDocument();
   });
 
@@ -257,7 +251,7 @@ describe("BillingPage component", () => {
 
     // It shows the loading state on the clicked button
     expect(
-      screen.getByRole("button", { name: /opening customer portal/i }),
+      screen.getByRole("button", { name: /opening payment settings/i }),
     ).toBeDisabled();
 
     // It disables all other buttons
@@ -269,7 +263,7 @@ describe("BillingPage component", () => {
       expect(button).toBeDisabled();
     }
     expect(
-      screen.getByRole("button", { name: /view invoices/i }),
+      screen.getByRole("button", { name: /manage payment method/i }),
     ).toBeDisabled();
   });
 
@@ -299,7 +293,7 @@ describe("BillingPage component", () => {
       expect(button).toBeDisabled();
     }
     expect(
-      screen.getByRole("button", { name: /view invoices/i }),
+      screen.getByRole("button", { name: /manage payment method/i }),
     ).toBeDisabled();
   });
 
@@ -318,7 +312,7 @@ describe("BillingPage component", () => {
 
     // It shows the loading state on the clicked button
     expect(
-      screen.getByRole("button", { name: /opening customer portal/i }),
+      screen.getByRole("button", { name: /opening payment settings/i }),
     ).toBeDisabled();
 
     // It disables all other buttons
@@ -330,7 +324,7 @@ describe("BillingPage component", () => {
       expect(button).toBeDisabled();
     }
     expect(
-      screen.getByRole("button", { name: /view invoices/i }),
+      screen.getByRole("button", { name: /manage payment method/i }),
     ).toBeDisabled();
   });
 
@@ -422,57 +416,18 @@ describe("BillingPage component", () => {
     expect(screen.queryByText(/billing email/i)).not.toBeInTheDocument();
   });
 
-  test("given: a pending change because a subscription is scheduled to downgrade, should: show a banner with the details of the pending change", () => {
-    const props = createProps({
-      currentTier: "high",
-      pendingChange: {
-        pendingChangeDate: new Date("2025-02-12T00:00:00.000Z"),
-        pendingInterval: "monthly" as const,
-        pendingTier: "mid" as const,
-      },
-    });
+  test("given: the last payment failed, should: show a banner with a button to update the payment method", () => {
+    const props = createProps({ paymentFailed: true });
     const RouterStub = createRoutesStub([
       { Component: () => <BillingPage {...props} />, path },
     ]);
 
     render(<RouterStub initialEntries={[path]} />);
 
-    expect(screen.getByText(/downgrade scheduled/i)).toBeInTheDocument();
+    expect(screen.getByText(/your last payment failed/i)).toBeInTheDocument();
     expect(
-      screen.getByText(
-        /your subscription will downgrade to the startup \(monthly\) plan on february 12, 2025/i,
-      ),
+      screen.getByRole("button", { name: /update payment method/i }),
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: /keep current subscription/i }),
-    ).toBeInTheDocument();
-  });
-
-  test("given: a pending change because a subscription is scheduled to downgrade and the user is keeping their current subscription, should: show a banner with the details of the pending change", () => {
-    const props = createProps({
-      currentTier: "high",
-      isKeepingCurrentSubscription: true,
-      pendingChange: {
-        pendingChangeDate: new Date("2025-02-12T00:00:00.000Z"),
-        pendingInterval: "monthly" as const,
-        pendingTier: "high" as const,
-      },
-    });
-    const RouterStub = createRoutesStub([
-      { Component: () => <BillingPage {...props} />, path },
-    ]);
-
-    render(<RouterStub initialEntries={[path]} />);
-
-    expect(screen.getByText(/downgrade scheduled/i)).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        /your subscription will downgrade to the business \(monthly\) plan on february 12, 2025/i,
-      ),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: /updating subscription/i }),
-    ).toBeDisabled();
   });
 
   test.todo(

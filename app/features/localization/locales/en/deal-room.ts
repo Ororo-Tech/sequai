@@ -34,7 +34,6 @@ export default {
     onlineDescription:
       "Pay {{organization}} securely online. Your receipt arrives as soon as the payment goes through.",
     payWithPaystack: "Pay with Paystack",
-    payWithStripe: "Pay with Stripe",
     redirecting: "Taking you to the secure payment page…",
     processing:
       "Thanks! We're confirming your payment. This page updates on its own.",

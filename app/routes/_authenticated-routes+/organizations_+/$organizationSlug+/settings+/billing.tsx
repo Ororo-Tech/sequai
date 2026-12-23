@@ -6,16 +6,16 @@ import { billingAction } from "~/features/billing/billing-action.server";
 import {
   allLookupKeys,
   CANCEL_SUBSCRIPTION_INTENT,
-  KEEP_CURRENT_SUBSCRIPTION_INTENT,
+  MANAGE_PAYMENT_METHOD_INTENT,
+  priceLookupKeysByTierAndInterval,
   RESUME_SUBSCRIPTION_INTENT,
-  VIEW_INVOICES_INTENT,
 } from "~/features/billing/billing-constants";
 import {
   getCreateSubscriptionModalProps,
-  mapStripeSubscriptionDataToBillingPageProps,
+  mapSubscriptionDataToBillingPageProps,
 } from "~/features/billing/billing-helpers.server";
 import { BillingPage } from "~/features/billing/billing-page";
-import { retrieveProductsFromDatabaseByPriceLookupKeys } from "~/features/billing/stripe-product-model.server";
+import { retrieveBillingPlansFromDatabaseByLookupKeys } from "~/features/billing/billing-plans-model.server";
 import { getInstance } from "~/features/localization/i18next-middleware.server";
 import { organizationMembershipContext } from "~/features/organizations/organizations-middleware.server";
 import { OrganizationMembershipRole } from "~/generated/browser";
@@ -26,7 +26,7 @@ export async function loader({ context, params }: Route.LoaderArgs) {
   const { organization, headers, role } = context.get(
     organizationMembershipContext,
   );
-  const products = await retrieveProductsFromDatabaseByPriceLookupKeys(
+  const plans = await retrieveBillingPlansFromDatabaseByLookupKeys(
     allLookupKeys as unknown as string[],
   );
   const i18n = getInstance(context);
@@ -36,14 +36,20 @@ export async function loader({ context, params }: Route.LoaderArgs) {
     throw notFound();
   }
 
+  const trialPlan = plans.find(
+    ({ lookupKey }) =>
+      lookupKey === priceLookupKeysByTierAndInterval.high.monthly,
+  );
+
   return data(
     {
       billingPageProps: {
-        ...mapStripeSubscriptionDataToBillingPageProps({
+        ...mapSubscriptionDataToBillingPageProps({
           now: new Date(),
           organization,
+          trialPlan,
         }),
-        ...getCreateSubscriptionModalProps(organization, products),
+        ...getCreateSubscriptionModalProps(organization, plans),
       },
       breadcrumb: {
         title: t("billing:billingPage.breadcrumb"),
@@ -74,20 +80,17 @@ export default function OrganizationBillingSettingsRoute({
   const navigation = useNavigation();
   const isCancellingSubscription =
     navigation.formData?.get("intent") === CANCEL_SUBSCRIPTION_INTENT;
-  const isKeepingCurrentSubscription =
-    navigation.formData?.get("intent") === KEEP_CURRENT_SUBSCRIPTION_INTENT;
   const isResumingSubscription =
     navigation.formData?.get("intent") === RESUME_SUBSCRIPTION_INTENT;
-  const isViewingInvoices =
-    navigation.formData?.get("intent") === VIEW_INVOICES_INTENT;
+  const isManagingPaymentMethod =
+    navigation.formData?.get("intent") === MANAGE_PAYMENT_METHOD_INTENT;
 
   return (
     <BillingPage
       {...billingPageProps}
       isCancellingSubscription={isCancellingSubscription}
-      isKeepingCurrentSubscription={isKeepingCurrentSubscription}
+      isManagingPaymentMethod={isManagingPaymentMethod}
       isResumingSubscription={isResumingSubscription}
-      isViewingInvoices={isViewingInvoices}
       // @ts-expect-error - actionData is typed as never for some reason
       lastResult={actionData?.result}
     />

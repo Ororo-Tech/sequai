@@ -28,7 +28,7 @@ export function WorkflowPaymentSettings({
   onChange: (value: PaymentSettings) => void;
   issues: PaymentSettingsIssue[];
   /** Online providers this server has keys for. */
-  configuredProviders: { paystack: boolean; stripe: boolean };
+  configuredProviders: { paystack: boolean };
 }) {
   const { t } = useTranslation("workflows", { keyPrefix: "payment" });
   const bankTransfer = value.paymentOptions.includes("bankTransfer");

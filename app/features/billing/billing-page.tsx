@@ -9,13 +9,13 @@ import { useHydrated } from "remix-utils/use-hydrated";
 import type { Interval, Tier } from "./billing-constants";
 import {
   CANCEL_SUBSCRIPTION_INTENT,
-  KEEP_CURRENT_SUBSCRIPTION_INTENT,
+  MANAGE_PAYMENT_METHOD_INTENT,
   priceLookupKeysByTierAndInterval,
   RESUME_SUBSCRIPTION_INTENT,
   SWITCH_SUBSCRIPTION_INTENT,
   UPDATE_BILLING_EMAIL_INTENT,
-  VIEW_INVOICES_INTENT,
 } from "./billing-constants";
+import { formatBillingAmount } from "./billing-helpers";
 import type { CancelOrModifySubscriptionModalContentProps } from "./cancel-or-modify-subscription-modal-content";
 import { CancelOrModifySubscriptionModalContent } from "./cancel-or-modify-subscription-modal-content";
 import type { CreateSubscriptionModalContentProps } from "./create-subscription-modal-content";
@@ -44,96 +44,33 @@ import { Spinner } from "~/components/ui/spinner";
 import type { Organization } from "~/generated/browser";
 import { cn } from "~/lib/utils";
 
-type PendingDowngradeBannerProps = {
-  pendingTier: Tier;
-  pendingInterval: Interval;
-  pendingChangeDate: Date;
-  isKeepingCurrentSubscription?: boolean;
-  isSubmitting?: boolean;
-};
-
-function PendingDowngradeBanner({
-  pendingChangeDate,
-  pendingInterval,
-  pendingTier,
-  isKeepingCurrentSubscription,
-  isSubmitting,
-}: PendingDowngradeBannerProps) {
-  const { t, i18n } = useTranslation("billing", {
-    keyPrefix: "billingPage.pendingDowngradeBanner",
-  });
-  const { t: tTier } = useTranslation("billing", {
-    keyPrefix: "pricing.plans",
-  });
-
-  const formattedDate = useMemo(() => {
-    return new Intl.DateTimeFormat(i18n.language || "en-GB", {
-      day: "numeric",
-      month: "long",
-      year: "numeric",
-    }).format(new Date(pendingChangeDate));
-  }, [pendingChangeDate, i18n.language]);
-
-  return (
-    <Form className="@container/alert" method="POST" replace>
-      <Alert className="flex flex-col gap-2 @4xl/alert:block">
-        <AlertTitle>{t("title")}</AlertTitle>
-
-        <AlertDescription>
-          {t("description", {
-            billingInterval: t(`intervals.${pendingInterval}`),
-            date: formattedDate,
-            planName: tTier(`${pendingTier}.title`),
-          })}
-        </AlertDescription>
-
-        <Button
-          className="shadow-none @4xl/alert:absolute @4xl/alert:top-1/2 @4xl/alert:right-3 @4xl/alert:-translate-y-1/2"
-          disabled={isSubmitting}
-          name="intent"
-          size="sm"
-          type="submit"
-          value={KEEP_CURRENT_SUBSCRIPTION_INTENT}
-        >
-          {isKeepingCurrentSubscription ? (
-            <>
-              <Spinner />
-              {t("loadingButton")}
-            </>
-          ) : (
-            t("button")
-          )}
-        </Button>
-      </Alert>
-    </Form>
-  );
-}
-
 export type BillingPageProps = {
   billingEmail: Organization["billingEmail"];
   cancelAtPeriodEnd: boolean;
   cancelOrModifySubscriptionModalProps: CancelOrModifySubscriptionModalContentProps;
   createSubscriptionModalProps: CreateSubscriptionModalContentProps;
-  currentMonthlyRatePerUser: number;
+  /** The currency the plan is priced and billed in, e.g. "NGN". */
+  currency: string;
   /**
    * During trial, this is the trial end date.
    * Otherwise, this is the end of the current period.
    */
   currentPeriodEnd: Date;
+  /** What the plan costs each billing period. Null when the plan isn't set up yet. */
+  currentPrice: number | null;
   currentSeats: number;
   currentTier: Tier;
   currentInterval: Interval;
   isCancellingSubscription?: boolean;
   isEnterprisePlan: boolean;
-  isKeepingCurrentSubscription?: boolean;
   isOnFreeTrial: boolean;
   isResumingSubscription?: boolean;
-  isViewingInvoices?: boolean;
+  isManagingPaymentMethod?: boolean;
   lastResult?: SubmissionResult;
   maxSeats: number;
   organizationSlug: string;
-  pendingChange?: PendingDowngradeBannerProps;
-  projectedTotal: number;
+  /** The last payment failed, and Paystack will try the card again. */
+  paymentFailed?: boolean;
   subscriptionStatus: "active" | "inactive" | "paused";
 };
 
@@ -142,27 +79,30 @@ export function BillingPage({
   cancelAtPeriodEnd,
   cancelOrModifySubscriptionModalProps,
   createSubscriptionModalProps,
-  currentMonthlyRatePerUser,
+  currency,
   currentPeriodEnd,
+  currentPrice,
   currentSeats,
   currentTier,
   currentInterval,
   isCancellingSubscription = false,
-  isKeepingCurrentSubscription = false,
   isOnFreeTrial,
   isResumingSubscription = false,
-  isViewingInvoices = false,
+  isManagingPaymentMethod = false,
   lastResult,
   maxSeats,
   organizationSlug,
-  pendingChange,
-  projectedTotal,
+  paymentFailed = false,
   subscriptionStatus,
 }: BillingPageProps) {
   const { t, i18n } = useTranslation("billing", { keyPrefix: "billingPage" });
   const { t: tTier } = useTranslation("billing", {
     keyPrefix: "pricing.plans",
   });
+  const formatAmount = (amount: number | null) =>
+    amount === null
+      ? "—"
+      : formatBillingAmount(amount, currency, i18n.language);
   const [isPlanManagementModalOpen, setIsPlanManagementModalOpen] =
     useState(false);
   const [isCancelModalOpen, setIsCancelModalOpen] = useState(false);
@@ -178,9 +118,8 @@ export function BillingPage({
 
   const isSubmitting =
     isCancellingSubscription ||
-    isKeepingCurrentSubscription ||
     isResumingSubscription ||
-    isViewingInvoices;
+    isManagingPaymentMethod;
 
   /* Switch subscription */
   const navigation = useNavigation();
@@ -305,12 +244,30 @@ export function BillingPage({
               </Button>
             </Alert>
           </Form>
-        ) : pendingChange ? (
-          <PendingDowngradeBanner
-            {...pendingChange}
-            isKeepingCurrentSubscription={isKeepingCurrentSubscription}
-            isSubmitting={isSubmitting}
-          />
+        ) : paymentFailed ? (
+          <Form className="@container/alert" method="POST" replace>
+            <Alert
+              className="flex flex-col gap-2 @xl/alert:block"
+              variant="destructive"
+            >
+              <AlertTitle>{t("paymentFailedBanner.title")}</AlertTitle>
+
+              <AlertDescription>
+                {t("paymentFailedBanner.description")}
+              </AlertDescription>
+
+              <Button
+                className="shadow-none @xl/alert:absolute @xl/alert:top-1/2 @xl/alert:right-3 @xl/alert:-translate-y-1/2"
+                disabled={isSubmitting}
+                name="intent"
+                size="sm"
+                type="submit"
+                value={MANAGE_PAYMENT_METHOD_INTENT}
+              >
+                {t("paymentFailedBanner.button")}
+              </Button>
+            </Alert>
+          </Form>
         ) : (
           isOnFreeTrial && (
             <Dialog>
@@ -400,7 +357,9 @@ export function BillingPage({
                                 : "billingPage.planInformation.rateFormatAnnual"
                             }
                             ns="billing"
-                            values={{ amount: currentMonthlyRatePerUser }}
+                            values={{
+                              amount: formatAmount(currentPrice),
+                            }}
                           />
                         </DescriptionDetail>
                       </div>
@@ -452,21 +411,6 @@ export function BillingPage({
 
                   <Separator />
 
-                  {/* Projected Total */}
-                  <DescriptionListRow className="items-center justify-between @xl/form:h-10 @xl/form:justify-start">
-                    <DescriptionTerm className="@xl/form:w-36">
-                      {t("planInformation.projectedTotal")}
-                    </DescriptionTerm>
-
-                    <DescriptionDetail>
-                      {t("planInformation.amountFormat", {
-                        amount: projectedTotal,
-                      })}
-                    </DescriptionDetail>
-                  </DescriptionListRow>
-
-                  <Separator />
-
                   {/* Next Billing Date */}
                   <DescriptionListRow className="items-center justify-between @xl/form:h-10">
                     <div className="flex flex-col gap-2 @xl/form:flex-row">
@@ -482,16 +426,16 @@ export function BillingPage({
                       name="intent"
                       size="sm"
                       type="submit"
-                      value={VIEW_INVOICES_INTENT}
+                      value={MANAGE_PAYMENT_METHOD_INTENT}
                       variant="outline"
                     >
-                      {isViewingInvoices ? (
+                      {isManagingPaymentMethod ? (
                         <>
                           <Spinner />
-                          {t("openingCustomerPortal")}
+                          {t("openingPaymentPortal")}
                         </>
                       ) : (
-                        t("planInformation.viewInvoices")
+                        t("planInformation.managePaymentMethod")
                       )}
                     </Button>
                   </DescriptionListRow>
@@ -570,6 +514,7 @@ export function BillingPage({
                   setIsPlanManagementModalOpen(false);
                   setIsCancelModalOpen(true);
                 }}
+                prices={createSubscriptionModalProps.prices}
               />
             ) : (
               <CreateSubscriptionModalContent

@@ -109,7 +109,7 @@ export default {
       },
       pay: {
         description:
-          "By card or bank transfer through Paystack or Stripe. The sale moves on when the money lands.",
+          "By card or bank transfer through Paystack. The sale moves on when the money lands.",
         title: "Pay online",
       },
       purchaseOrder: {
@@ -139,7 +139,7 @@ export default {
       },
       {
         answer:
-          "Connect Paystack or Stripe and customers can pay by card or bank transfer from the sale room. You can also record cash or transfers you received yourself, and the sale moves on just the same.",
+          "Connect Paystack and customers can pay by card or bank transfer from the sale room. You can also record cash or transfers you received yourself, and the sale moves on just the same.",
         question: "How do customers pay?",
       },
       {

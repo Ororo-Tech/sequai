@@ -1,10 +1,9 @@
 export const CANCEL_SUBSCRIPTION_INTENT = "cancelSubscription";
-export const KEEP_CURRENT_SUBSCRIPTION_INTENT = "keepCurrentSubscription";
 export const OPEN_CHECKOUT_SESSION_INTENT = "openCheckoutSession";
 export const RESUME_SUBSCRIPTION_INTENT = "resumeSubscription";
 export const SWITCH_SUBSCRIPTION_INTENT = "switchSubscription";
 export const UPDATE_BILLING_EMAIL_INTENT = "updateBillingEmail";
-export const VIEW_INVOICES_INTENT = "viewInvoices";
+export const MANAGE_PAYMENT_METHOD_INTENT = "managePaymentMethod";
 
 export const priceLookupKeysByTierAndInterval = {
   high: {
@@ -44,3 +43,57 @@ export const allLookupKeys = [
 export type LookupKey = (typeof allLookupKeys)[number];
 
 export const allTiers = ["low", "mid", "high"] as const;
+
+/** Plans are charged in one currency. */
+export const BILLING_CURRENCY = "NGN";
+
+/**
+ * The plans on sale. `npm run billing:sync-plans` makes any that are missing on
+ * Paystack, then keeps the `BillingPlan` table in step with Paystack. Prices
+ * are only used when a plan is first made; after that the price on Paystack
+ * wins.
+ */
+export const planCatalog = [
+  {
+    amountMajor: 5000,
+    interval: "monthly",
+    lookupKey: priceLookupKeysByTierAndInterval.low.monthly,
+    maxSeats: 1,
+    name: "Hobby (monthly)",
+  },
+  {
+    amountMajor: 50_000,
+    interval: "annual",
+    lookupKey: priceLookupKeysByTierAndInterval.low.annual,
+    maxSeats: 1,
+    name: "Hobby (annual)",
+  },
+  {
+    amountMajor: 15_000,
+    interval: "monthly",
+    lookupKey: priceLookupKeysByTierAndInterval.mid.monthly,
+    maxSeats: 5,
+    name: "Startup (monthly)",
+  },
+  {
+    amountMajor: 150_000,
+    interval: "annual",
+    lookupKey: priceLookupKeysByTierAndInterval.mid.annual,
+    maxSeats: 5,
+    name: "Startup (annual)",
+  },
+  {
+    amountMajor: 30_000,
+    interval: "monthly",
+    lookupKey: priceLookupKeysByTierAndInterval.high.monthly,
+    maxSeats: 25,
+    name: "Business (monthly)",
+  },
+  {
+    amountMajor: 300_000,
+    interval: "annual",
+    lookupKey: priceLookupKeysByTierAndInterval.high.annual,
+    maxSeats: 25,
+    name: "Business (annual)",
+  },
+] as const;

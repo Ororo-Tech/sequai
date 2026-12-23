@@ -39,14 +39,10 @@ with `docker network create web` (`npm run db:up` doesn't need it).
    [auth0/README.md](./auth0/README.md); for this server:
    - **Allowed Callback URLs:** `https://sequai.app/auth/callback`
      (keep `http://localhost:3001/auth/callback` for local dev).
-4. **Stripe** (Developers → Webhooks), add endpoints:
-   - `https://sequai.app/api/v1/stripe/webhooks` (billing).
-     Its signing secret is `STRIPE_WEBHOOK_SECRET`.
-   - `https://sequai.app/api/v1/stripe/webhooks/checkout`
-     (checkout payments). Its signing secret is `STRIPE_WEBHOOK_SECRET_CHECKOUT`;
-     without it the app falls back to `STRIPE_WEBHOOK_SECRET`.
-5. **Paystack** (Settings → API Keys & Webhooks): set the webhook URL to
-   `https://sequai.app/api/v1/paystack/webhooks/checkout`.
+4. **Paystack** (Settings → API Keys & Webhooks): set the webhook URL to
+   `https://sequai.app/api/v1/paystack/webhooks/checkout`. It receives sale
+   payments and subscription events. Then, once, create the subscription
+   plans with live keys: `npm run billing:sync-plans`.
 
 ## 2. Server setup (once)
 
@@ -102,9 +98,7 @@ Then edit `.env`:
 | `AUTH0_DOMAIN`, `AUTH0_CLIENT_ID`, `AUTH0_CLIENT_SECRET` | from the Auth0 application |
 | `CLOUDINARY_URL` | `cloudinary://<api_key>:<api_secret>@df1fw15ei` |
 | `RESEND_API_KEY`, `EMAIL_FROM` | Resend key and a sender on a verified domain. Used for invites, documents sent from templates, and checkout receipts. |
-| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | live Stripe keys (required) |
-| `STRIPE_WEBHOOK_SECRET_CHECKOUT` | signing secret of the checkout webhook endpoint |
-| `PAYSTACK_SECRET_KEY` | live Paystack key |
+| `PAYSTACK_SECRET_KEY` | live Paystack key (sale payments and subscriptions) |
 | `ALLOW_INDEXING` | `true` to let search engines index the site |
 
 Remove the mock values the example file comes with. `NODE_ENV` and `PORT` are

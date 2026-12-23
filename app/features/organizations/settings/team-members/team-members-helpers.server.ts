@@ -74,8 +74,8 @@ export function mapOrganizationDataToTeamMemberSettingsProps({
   teamMemberTable: TeamMembersTableProps;
 } {
   const link = organization.organizationInviteLinks[0];
-  const currentSubscription = organization.stripeSubscriptions[0];
-  const maxSeats = currentSubscription?.items[0]?.price.product.maxSeats ?? 25;
+  const currentSubscription = organization.subscriptions[0];
+  const maxSeats = currentSubscription?.plan.maxSeats ?? 25;
   const organizationIsFull = organization.memberships.length >= maxSeats;
 
   // Exclude invites for users who are already members

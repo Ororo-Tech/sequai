@@ -103,7 +103,7 @@ Below are the main workflow templates to support, with typical document flow and
 
 ### 4. SaaS Subscription Model
 
-**Used by:** Stripe-billed products, Slack-style SaaS, subscription apps.
+**Used by:** Subscription products, Slack-style SaaS, subscription apps.
 
 **Document flow:**
 1. Customer subscribes

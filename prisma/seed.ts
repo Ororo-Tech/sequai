@@ -7,7 +7,7 @@ import { createPopulatedUserAccount } from "../app/features/user-accounts/user-a
 import { saveUserAccountToDatabase } from "../app/features/user-accounts/user-accounts-model.server";
 import {
   createUserWithOrgAndAddAsMember,
-  ensureStripeProductsAndPricesExist,
+  ensureBillingPlansExist,
 } from "../app/test/test-utils";
 import { prisma } from "../app/utils/database.server";
 import { OrganizationMembershipRole } from "~/generated/client";
@@ -19,10 +19,10 @@ async function seed() {
   console.log("🌱 Seeding...");
   console.time("🌱 Database has been seeded");
 
-  // 1. Ensure Stripe products and prices exist
-  console.time("💳 Created Stripe products and prices");
-  await ensureStripeProductsAndPricesExist();
-  console.timeEnd("💳 Created Stripe products and prices");
+  // 1. Ensure the billing plans exist
+  console.time("💳 Created billing plans");
+  await ensureBillingPlansExist();
+  console.timeEnd("💳 Created billing plans");
 
   // 2. Create demo organizations with owners
   const demoOrgs = [

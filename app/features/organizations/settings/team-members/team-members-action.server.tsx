@@ -32,7 +32,6 @@ import {
   inviteByEmailSchema,
 } from "./team-members-settings-schemas";
 import type { Route } from ".react-router/types/app/routes/_authenticated-routes+/organizations_+/$organizationSlug+/settings+/+types/members";
-import { adjustSeats } from "~/features/billing/stripe-helpers.server";
 import { getInstance } from "~/features/localization/i18next-middleware.server";
 import type { Prisma } from "~/generated/client";
 import { OrganizationMembershipRole } from "~/generated/client";
@@ -181,21 +180,11 @@ export async function teamMembersAction({
         }
         // Owners have full permissions (already checked for self-modification)
 
-        /// Get the subscription of the organization, if it exists.
-        const subscription = organization.stripeSubscriptions[0];
         // Prepare the data for the database update
         let updateData: Prisma.OrganizationMembershipUpdateInput;
         if (requestedRoleOrStatus === "deactivated") {
           // Set deactivatedAt timestamp
           updateData = { deactivatedAt: new Date() };
-
-          if (subscription?.items[0]) {
-            await adjustSeats({
-              newQuantity: organization._count.memberships - 1,
-              subscriptionId: subscription.stripeId,
-              subscriptionItemId: subscription.items[0].stripeId,
-            });
-          }
         } else {
           // Update role and ensure deactivatedAt is null
           // `requestedRoleOrStatus` here is guaranteed by zod schema to be
@@ -231,14 +220,6 @@ export async function teamMembersAction({
                 },
                 { headers: combineHeaders(headers, toastHeaders) },
               );
-            }
-
-            if (subscription?.items[0]) {
-              await adjustSeats({
-                newQuantity: organization._count.memberships + 1,
-                subscriptionId: subscription.stripeId,
-                subscriptionItemId: subscription.items[0].stripeId,
-              });
             }
           }
         }

@@ -109,7 +109,7 @@ export default {
       },
       pay: {
         description:
-          "Per Karte oder Überweisung über Paystack oder Stripe. Der Verkauf geht weiter, sobald das Geld da ist.",
+          "Per Karte oder Überweisung über Paystack. Der Verkauf geht weiter, sobald das Geld da ist.",
         title: "Online bezahlen",
       },
       purchaseOrder: {
@@ -139,7 +139,7 @@ export default {
       },
       {
         answer:
-          "Verbinde Paystack oder Stripe, dann können Kunden im Verkaufsraum per Karte oder Überweisung zahlen. Du kannst auch Bargeld oder Überweisungen erfassen, die du selbst erhalten hast, und der Verkauf geht genauso weiter.",
+          "Verbinde Paystack, dann können Kunden im Verkaufsraum per Karte oder Überweisung zahlen. Du kannst auch Bargeld oder Überweisungen erfassen, die du selbst erhalten hast, und der Verkauf geht genauso weiter.",
         question: "Wie bezahlen Kunden?",
       },
       {

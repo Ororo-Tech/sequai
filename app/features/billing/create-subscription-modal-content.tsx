@@ -10,6 +10,8 @@ import {
   OPEN_CHECKOUT_SESSION_INTENT,
   priceLookupKeysByTierAndInterval,
 } from "./billing-constants";
+import type { PlanPrices } from "./billing-helpers";
+import { formatBillingAmount } from "./billing-helpers";
 import {
   FeatureListItem,
   FeaturesList,
@@ -36,13 +38,22 @@ export type CreateSubscriptionModalContentProps = {
   currentSeats: number;
   /** max seats per tier (e.g. { low: 1, mid: 10, high: 25 }) */
   planLimits: Record<Tier, number>;
+  /** what each plan costs, in the currency it's priced in */
+  prices: PlanPrices;
 };
 
 export function CreateSubscriptionModalContent({
   currentSeats,
   planLimits,
+  prices,
 }: CreateSubscriptionModalContentProps) {
-  const { t } = useTranslation("billing", { keyPrefix: "pricing" });
+  const { t, i18n } = useTranslation("billing", { keyPrefix: "pricing" });
+  const priceLabel = (lookupKey: string) => {
+    const price = prices[lookupKey];
+    return price
+      ? formatBillingAmount(price.amount, price.currency, i18n.language)
+      : "—";
+  };
   const { t: tModal } = useTranslation("billing", {
     keyPrefix: "noCurrentPlanModal",
   });
@@ -166,7 +177,11 @@ export function CreateSubscriptionModalContent({
                         }}
                         i18nKey="pricing.price"
                         ns="billing"
-                        values={{ price: "$17" }}
+                        values={{
+                          price: priceLabel(
+                            priceLookupKeysByTierAndInterval.low.monthly,
+                          ),
+                        }}
                       />
                     </TierCardPrice>
 
@@ -212,7 +227,11 @@ export function CreateSubscriptionModalContent({
                         }}
                         i18nKey="pricing.price"
                         ns="billing"
-                        values={{ price: "$30" }}
+                        values={{
+                          price: priceLabel(
+                            priceLookupKeysByTierAndInterval.mid.monthly,
+                          ),
+                        }}
                       />
                     </TierCardPrice>
 
@@ -262,7 +281,11 @@ export function CreateSubscriptionModalContent({
                         }}
                         i18nKey="pricing.price"
                         ns="billing"
-                        values={{ price: "$55" }}
+                        values={{
+                          price: priceLabel(
+                            priceLookupKeysByTierAndInterval.high.monthly,
+                          ),
+                        }}
                       />
                     </TierCardPrice>
 
@@ -314,9 +337,13 @@ export function CreateSubscriptionModalContent({
                               <span className="text-muted-foreground text-sm font-normal" />
                             ),
                           }}
-                          i18nKey="pricing.price"
+                          i18nKey="pricing.priceAnnual"
                           ns="billing"
-                          values={{ price: "$15" }}
+                          values={{
+                            price: priceLabel(
+                              priceLookupKeysByTierAndInterval.low.annual,
+                            ),
+                          }}
                         />
                       }
 
@@ -364,9 +391,13 @@ export function CreateSubscriptionModalContent({
                             <span className="text-muted-foreground text-sm font-normal" />
                           ),
                         }}
-                        i18nKey="pricing.price"
+                        i18nKey="pricing.priceAnnual"
                         ns="billing"
-                        values={{ price: "$25" }}
+                        values={{
+                          price: priceLabel(
+                            priceLookupKeysByTierAndInterval.mid.annual,
+                          ),
+                        }}
                       />
 
                       <OfferBadge>-15%</OfferBadge>
@@ -416,9 +447,13 @@ export function CreateSubscriptionModalContent({
                             <span className="text-muted-foreground text-sm font-normal" />
                           ),
                         }}
-                        i18nKey="pricing.price"
+                        i18nKey="pricing.priceAnnual"
                         ns="billing"
-                        values={{ price: "$45" }}
+                        values={{
+                          price: priceLabel(
+                            priceLookupKeysByTierAndInterval.high.annual,
+                          ),
+                        }}
                       />
 
                       <OfferBadge>-20%</OfferBadge>

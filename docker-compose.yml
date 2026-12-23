@@ -52,7 +52,7 @@ services:
     env_file:
       - .env
     environment:
-      # Everything else (secrets, Auth0, Stripe, ...) comes from .env. These
+      # Everything else (secrets, Auth0, Paystack, ...) comes from .env. These
       # override it for the container:
       # Talks to the `db` service over the compose network.
       - DATABASE_URL=postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-app}

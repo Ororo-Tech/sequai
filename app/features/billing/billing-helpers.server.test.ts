@@ -6,345 +6,224 @@ import {
 } from "../organizations/organizations-factories.server";
 import { priceLookupKeysByTierAndInterval } from "./billing-constants";
 import {
-  createPopulatedStripePriceWithProduct,
-  createPopulatedStripeSubscriptionItem,
-  createPopulatedStripeSubscriptionSchedule,
-  createPopulatedStripeSubscriptionScheduleWithPhasesAndPrice,
-  createPopulatedStripeSubscriptionWithScheduleAndItemsWithPriceAndProduct,
-  createStripeProductWithPrices,
+  createPopulatedBillingPlan,
+  createPopulatedSubscriptionWithPlan,
 } from "./billing-factories.server";
-import type { ProductsForBillingPage } from "./billing-helpers.server";
 import {
   extractBaseUrl,
   getCreateSubscriptionModalProps,
-  mapStripeSubscriptionDataToBillingPageProps,
+  mapSubscriptionDataToBillingPageProps,
+  planPricesFromPlans,
 } from "./billing-helpers.server";
 import type { BillingPageProps } from "./billing-page";
-import { StripePriceInterval } from "~/generated/client";
 
-describe.skipIf(!!process.env.CI)(
-  "mapStripeSubscriptionDataToBillingPageProps()",
-  () => {
-    test("given: an active paid monthly plan, should: return correct billing props", () => {
-      const now = new Date("2025-06-01T00:00:00.000Z");
-      const subscription =
-        createPopulatedStripeSubscriptionWithScheduleAndItemsWithPriceAndProduct(
-          {
-            cancelAtPeriodEnd: false,
-            items: [
-              {
-                price: createPopulatedStripePriceWithProduct({
-                  interval: StripePriceInterval.month,
-                  lookupKey: priceLookupKeysByTierAndInterval.mid.monthly,
-                  product: { maxSeats: 10 },
-                  unitAmount: 2000,
-                }),
-                ...createPopulatedStripeSubscriptionItem({
-                  currentPeriodEnd: new Date("2025-06-14T00:00:00.000Z"),
-                  currentPeriodStart: new Date("2025-05-15T00:00:00.000Z"),
-                }),
-              },
-            ],
-            organizationId: "org-123",
-            schedule: {
-              phases: [], // No future phases - regular active subscription
-            },
-            status: "active",
-          },
-        );
-      const organization = createOrganizationWithMembershipsAndSubscriptions({
-        memberCount: 4,
-        stripeSubscriptions: [subscription],
-      });
+const midMonthly = priceLookupKeysByTierAndInterval.mid.monthly;
 
-      const actual = mapStripeSubscriptionDataToBillingPageProps({
-        now,
-        organization,
-      });
-      const expected: Omit<BillingPageProps, "createSubscriptionModalProps"> = {
-        billingEmail: organization.billingEmail,
-        cancelAtPeriodEnd: false,
-        cancelOrModifySubscriptionModalProps: {
-          canCancelSubscription: true,
-          currentTier: "mid",
-          currentTierInterval: "monthly",
-        },
-        currentInterval: "monthly",
-        currentMonthlyRatePerUser: 20,
-        currentPeriodEnd: new Date("2025-06-14T00:00:00.000Z"),
-        currentSeats: 4,
-        currentTier: "mid",
-        isEnterprisePlan: false,
-        isOnFreeTrial: false,
+describe("mapSubscriptionDataToBillingPageProps()", () => {
+  test("given: an active paid monthly plan, should: return the plan's price and seat cap", () => {
+    const now = new Date("2025-06-01T00:00:00.000Z");
+    const subscription = createPopulatedSubscriptionWithPlan({
+      currentPeriodEnd: new Date("2025-06-14T00:00:00.000Z"),
+      plan: {
+        amountMinor: 1_500_000,
+        currency: "NGN",
+        lookupKey: midMonthly,
         maxSeats: 10,
-        organizationSlug: organization.slug,
-        projectedTotal: 80,
-        subscriptionStatus: "active",
-      };
-
-      expect(actual).toEqual(expected);
+      },
+      status: "active",
+    });
+    const organization = createOrganizationWithMembershipsAndSubscriptions({
+      memberCount: 4,
+      subscriptions: [subscription],
     });
 
-    test('given: a subscription cancelled at period end but still ongoing, should: mark status "active"', () => {
-      const now = new Date("2025-06-10T00:00:00.000Z");
-      const subscription =
-        createPopulatedStripeSubscriptionWithScheduleAndItemsWithPriceAndProduct(
-          {
-            cancelAtPeriodEnd: true,
-            items: [
-              {
-                price: createPopulatedStripePriceWithProduct({
-                  interval: StripePriceInterval.month,
-                  lookupKey: priceLookupKeysByTierAndInterval.high.monthly,
-                  product: { maxSeats: 25 },
-                  unitAmount: 5000,
-                }),
-                ...createPopulatedStripeSubscriptionItem({
-                  currentPeriodEnd: new Date("2025-06-30T00:00:00.000Z"),
-                  currentPeriodStart: new Date("2025-06-01T00:00:00.000Z"),
-                }),
-              },
-            ],
-            organizationId: "org-456",
-            schedule: {
-              phases: [], // No future phases - subscription will end at period end
-            },
-            status: "active",
-          },
-        );
-      const organization = createOrganizationWithMembershipsAndSubscriptions({
-        memberCount: 8,
-        stripeSubscriptions: [subscription],
-      });
+    const actual = mapSubscriptionDataToBillingPageProps({
+      now,
+      organization,
+    });
+    const expected: Omit<BillingPageProps, "createSubscriptionModalProps"> = {
+      billingEmail: organization.billingEmail,
+      cancelAtPeriodEnd: false,
+      cancelOrModifySubscriptionModalProps: {
+        canCancelSubscription: true,
+        currentTier: "mid",
+        currentTierInterval: "monthly",
+      },
+      currency: "NGN",
+      currentInterval: "monthly",
+      currentPeriodEnd: new Date("2025-06-14T00:00:00.000Z"),
+      currentPrice: 15_000,
+      currentSeats: 4,
+      currentTier: "mid",
+      isEnterprisePlan: false,
+      isOnFreeTrial: false,
+      maxSeats: 10,
+      organizationSlug: organization.slug,
+      paymentFailed: false,
+      subscriptionStatus: "active",
+    };
 
-      const actual = mapStripeSubscriptionDataToBillingPageProps({
-        now,
-        organization,
-      });
-      const expected: Omit<BillingPageProps, "createSubscriptionModalProps"> = {
-        billingEmail: organization.billingEmail,
-        cancelAtPeriodEnd: true,
-        cancelOrModifySubscriptionModalProps: {
-          canCancelSubscription: false,
-          currentTier: "high",
-          currentTierInterval: "monthly",
-        },
-        currentInterval: "monthly",
-        currentMonthlyRatePerUser: 50,
-        currentPeriodEnd: new Date("2025-06-30T00:00:00.000Z"),
-        currentSeats: 8,
-        currentTier: "high",
-        isEnterprisePlan: false,
-        isOnFreeTrial: false,
+    expect(actual).toEqual(expected);
+  });
+
+  test('given: a subscription that won\'t renew but is paid up, should: mark status "active" and not offer to cancel it', () => {
+    const now = new Date("2025-06-10T00:00:00.000Z");
+    const subscription = createPopulatedSubscriptionWithPlan({
+      currentPeriodEnd: new Date("2025-06-30T00:00:00.000Z"),
+      plan: {
+        lookupKey: priceLookupKeysByTierAndInterval.high.monthly,
         maxSeats: 25,
-        organizationSlug: organization.slug,
-        projectedTotal: 400,
-        subscriptionStatus: "active",
-      };
-
-      expect(actual).toEqual(expected);
+      },
+      status: "non_renewing",
+    });
+    const organization = createOrganizationWithMembershipsAndSubscriptions({
+      memberCount: 8,
+      subscriptions: [subscription],
     });
 
-    test('given: a subscription cancelled at period end and it ran out, should: mark status "paused"', () => {
-      const now = new Date("2025-06-10T00:00:00.000Z");
-      const subscription =
-        createPopulatedStripeSubscriptionWithScheduleAndItemsWithPriceAndProduct(
-          {
-            cancelAtPeriodEnd: true,
-            items: [
-              {
-                price: createPopulatedStripePriceWithProduct({
-                  interval: StripePriceInterval.month,
-                  lookupKey: priceLookupKeysByTierAndInterval.high.monthly,
-                  product: { maxSeats: 25 },
-                  unitAmount: 5000,
-                }),
-                ...createPopulatedStripeSubscriptionItem({
-                  currentPeriodEnd: new Date("2025-06-09T00:00:00.000Z"),
-                  currentPeriodStart: new Date("2025-06-01T00:00:00.000Z"),
-                }),
-              },
-            ],
-            organizationId: "org-456",
-            schedule: {
-              phases: [], // No future phases - subscription has ended
-            },
-            status: "active",
-          },
-        );
-      const organization = createOrganizationWithMembershipsAndSubscriptions({
-        memberCount: 8,
-        stripeSubscriptions: [subscription],
-      });
+    const actual = mapSubscriptionDataToBillingPageProps({
+      now,
+      organization,
+    });
 
-      const actual = mapStripeSubscriptionDataToBillingPageProps({
-        now,
-        organization,
-      });
-      const expected: Omit<BillingPageProps, "createSubscriptionModalProps"> = {
-        billingEmail: organization.billingEmail,
-        cancelAtPeriodEnd: true,
-        cancelOrModifySubscriptionModalProps: {
-          canCancelSubscription: false,
-          currentTier: "high",
-          currentTierInterval: "monthly",
-        },
-        currentInterval: "monthly",
-        currentMonthlyRatePerUser: 50,
-        currentPeriodEnd: new Date("2025-06-09T00:00:00.000Z"),
-        currentSeats: 8,
+    expect(actual).toMatchObject({
+      cancelAtPeriodEnd: true,
+      cancelOrModifySubscriptionModalProps: {
+        canCancelSubscription: false,
         currentTier: "high",
-        isEnterprisePlan: false,
-        isOnFreeTrial: false,
-        maxSeats: 25,
-        organizationSlug: organization.slug,
-        projectedTotal: 400,
-        subscriptionStatus: "paused",
-      };
+      },
+      subscriptionStatus: "active",
+    });
+  });
 
-      expect(actual).toEqual(expected);
+  test('given: a subscription that won\'t renew and whose period has ended, should: mark status "paused"', () => {
+    const now = new Date("2025-07-01T00:00:00.000Z");
+    const subscription = createPopulatedSubscriptionWithPlan({
+      currentPeriodEnd: new Date("2025-06-30T00:00:00.000Z"),
+      status: "non_renewing",
+    });
+    const organization = createOrganizationWithMembershipsAndSubscriptions({
+      subscriptions: [subscription],
     });
 
-    test("given: a subscription still in free trial, should: flag isOnFreeTrial true", () => {
-      const now = new Date("2025-01-10T00:00:00.000Z");
-      const organization = createOrganizationWithMembershipsAndSubscriptions({
+    const actual = mapSubscriptionDataToBillingPageProps({
+      now,
+      organization,
+    });
+
+    expect(actual.subscriptionStatus).toEqual("paused");
+  });
+
+  test('given: a cancelled subscription, should: mark status "inactive" and not offer to cancel it', () => {
+    const now = new Date("2025-06-10T00:00:00.000Z");
+    const subscription = createPopulatedSubscriptionWithPlan({
+      status: "cancelled",
+    });
+    const organization = createOrganizationWithMembershipsAndSubscriptions({
+      subscriptions: [subscription],
+    });
+
+    const actual = mapSubscriptionDataToBillingPageProps({
+      now,
+      organization,
+    });
+
+    expect(actual.subscriptionStatus).toEqual("inactive");
+    expect(
+      actual.cancelOrModifySubscriptionModalProps.canCancelSubscription,
+    ).toEqual(false);
+  });
+
+  test("given: a subscription whose last payment failed, should: stay active and flag the failed payment", () => {
+    const now = new Date("2025-06-10T00:00:00.000Z");
+    const subscription = createPopulatedSubscriptionWithPlan({
+      status: "attention",
+    });
+    const organization = createOrganizationWithMembershipsAndSubscriptions({
+      subscriptions: [subscription],
+    });
+
+    const actual = mapSubscriptionDataToBillingPageProps({
+      now,
+      organization,
+    });
+
+    expect(actual).toMatchObject({
+      paymentFailed: true,
+      subscriptionStatus: "active",
+    });
+    expect(
+      actual.cancelOrModifySubscriptionModalProps.canCancelSubscription,
+    ).toEqual(true);
+  });
+
+  test("given: an organization on a free trial and no plan to price it, should: return the trial props without a price", () => {
+    const now = new Date("2025-06-01T00:00:00.000Z");
+    const trialOrganization = createPopulatedOrganization({
+      trialEnd: new Date("2025-06-10T00:00:00.000Z"),
+    });
+    const organization = {
+      ...createOrganizationWithMembershipsAndSubscriptions({
         memberCount: 2,
-        organization: createPopulatedOrganization({
-          createdAt: new Date("2024-12-29T00:00:00.000Z"),
-        }),
-        stripeSubscriptions: [],
-      });
+        organization: trialOrganization,
+        subscriptions: [],
+      }),
+    };
 
-      const actual = mapStripeSubscriptionDataToBillingPageProps({
-        now,
-        organization,
-      });
-
-      const expected: Omit<BillingPageProps, "createSubscriptionModalProps"> = {
-        billingEmail: organization.billingEmail,
-        cancelAtPeriodEnd: false,
-        cancelOrModifySubscriptionModalProps: {
-          canCancelSubscription: false,
-          currentTier: "high",
-          currentTierInterval: "monthly",
-        },
-        currentInterval: "monthly",
-        currentMonthlyRatePerUser: 85,
-        currentPeriodEnd: organization.trialEnd,
-        currentSeats: 2,
-        currentTier: "high",
-        isEnterprisePlan: false,
-        isOnFreeTrial: true,
-        maxSeats: 25,
-        organizationSlug: organization.slug,
-        projectedTotal: 170,
-        subscriptionStatus: "active",
-      };
-
-      expect(actual).toEqual(expected);
+    const actual = mapSubscriptionDataToBillingPageProps({
+      now,
+      organization,
     });
 
-    test("given: a subscription with a pending downgrade, should: return correct billing props", () => {
-      const now = new Date("2025-06-15T00:00:00.000Z");
-      const subscriptionId =
-        createPopulatedStripeSubscriptionWithScheduleAndItemsWithPriceAndProduct()
-          .stripeId;
-      const subscriptionScheduleId =
-        createPopulatedStripeSubscriptionSchedule().stripeId;
-
-      // 1) Start with a live, high-tier subscription
-      const subscription = {
-        ...createPopulatedStripeSubscriptionWithScheduleAndItemsWithPriceAndProduct(
-          {
-            cancelAtPeriodEnd: false,
-            items: [
-              {
-                price: createPopulatedStripePriceWithProduct({
-                  interval: StripePriceInterval.month,
-                  lookupKey: priceLookupKeysByTierAndInterval.high.monthly,
-                  product: { maxSeats: 25 },
-                  unitAmount: 6000,
-                }),
-                ...createPopulatedStripeSubscriptionItem({
-                  currentPeriodEnd: new Date("2025-06-30T00:00:00.000Z"),
-                  currentPeriodStart: new Date("2025-05-01T00:00:00.000Z"),
-                }),
-              },
-            ],
-            organizationId: "org-789",
-            status: "active",
-            stripeId: subscriptionId,
-          },
-        ),
-        schedule: createPopulatedStripeSubscriptionScheduleWithPhasesAndPrice({
-          // deep‐override exactly the two phases you care about
-          phases: [
-            {
-              endDate: new Date("2025-06-30T00:00:00.000Z"),
-              price: {
-                lookupKey: priceLookupKeysByTierAndInterval.high.monthly,
-                unitAmount: 6000,
-              },
-              quantity: 5,
-              scheduleId: subscriptionScheduleId,
-              startDate: new Date("2025-05-01T00:00:00.000Z"),
-            },
-            {
-              endDate: new Date("2025-07-30T00:00:00.000Z"),
-              price: {
-                lookupKey: priceLookupKeysByTierAndInterval.low.monthly,
-                unitAmount: 2000,
-              },
-              quantity: 2,
-              scheduleId: subscriptionScheduleId,
-              startDate: new Date("2025-06-30T00:00:00.000Z"),
-            },
-          ],
-          // force the same IDs you generated above
-          stripeId: subscriptionScheduleId,
-          subscriptionId,
-        }),
-      };
-
-      const organization = createOrganizationWithMembershipsAndSubscriptions({
-        memberCount: 5,
-        stripeSubscriptions: [subscription],
-      });
-
-      const actual = mapStripeSubscriptionDataToBillingPageProps({
-        now,
-        organization,
-      });
-      const expected: Omit<BillingPageProps, "createSubscriptionModalProps"> = {
-        billingEmail: organization.billingEmail,
-        cancelAtPeriodEnd: false,
-        cancelOrModifySubscriptionModalProps: {
-          canCancelSubscription: true,
-          currentTier: "high",
-          currentTierInterval: "monthly",
-        },
-        currentInterval: "monthly",
-        currentMonthlyRatePerUser: 60,
-        currentPeriodEnd: new Date("2025-06-30T00:00:00.000Z"),
-        currentSeats: 5,
+    expect(actual).toEqual({
+      billingEmail: organization.billingEmail,
+      cancelAtPeriodEnd: false,
+      cancelOrModifySubscriptionModalProps: {
+        canCancelSubscription: false,
         currentTier: "high",
-        isEnterprisePlan: false,
-        isOnFreeTrial: false,
-        maxSeats: 25,
-        organizationSlug: organization.slug,
-        pendingChange: {
-          pendingChangeDate: new Date("2025-06-30T00:00:00.000Z"),
-          pendingInterval: "monthly",
-          pendingTier: "low",
-        },
-        projectedTotal: 300,
-        subscriptionStatus: "active",
-      };
-
-      expect(actual).toEqual(expected);
+        currentTierInterval: "monthly",
+      },
+      currency: "NGN",
+      currentInterval: "monthly",
+      currentPeriodEnd: new Date("2025-06-10T00:00:00.000Z"),
+      currentPrice: null,
+      currentSeats: 2,
+      currentTier: "high",
+      isEnterprisePlan: false,
+      isOnFreeTrial: true,
+      maxSeats: 25,
+      organizationSlug: organization.slug,
+      subscriptionStatus: "active",
     });
-  },
-);
+  });
+
+  test("given: an organization on a free trial and the plan it will be on, should: show that plan's price and seat cap", () => {
+    const now = new Date("2025-06-01T00:00:00.000Z");
+    const organization = createOrganizationWithMembershipsAndSubscriptions({
+      memberCount: 2,
+      subscriptions: [],
+    });
+    const trialPlan = createPopulatedBillingPlan({
+      amountMinor: 3_000_000,
+      currency: "NGN",
+      lookupKey: priceLookupKeysByTierAndInterval.high.monthly,
+      maxSeats: 25,
+    });
+
+    const actual = mapSubscriptionDataToBillingPageProps({
+      now,
+      organization,
+      trialPlan,
+    });
+
+    expect(actual).toMatchObject({
+      currency: "NGN",
+      currentPrice: 30_000,
+      isOnFreeTrial: true,
+      maxSeats: 25,
+    });
+  });
+});
 
 describe("extractBaseUrl()", () => {
   test("given: a request URL, should: return the base URL", () => {
@@ -358,38 +237,84 @@ describe("extractBaseUrl()", () => {
 });
 
 describe("getCreateSubscriptionModalProps()", () => {
-  test("should compute modal props from org and products", () => {
+  test("given: an organization and the plans, should: compute the seat caps per tier and the prices", () => {
     const organization = createOrganizationWithMembershipsAndSubscriptions({
       memberCount: 3,
-      stripeSubscriptions: [],
+      subscriptions: [],
     });
-    const products = [
-      createStripeProductWithPrices({ maxSeats: 1 }),
-      createStripeProductWithPrices({ maxSeats: 10 }),
-      createStripeProductWithPrices({ maxSeats: 25 }),
-    ];
+    const plans = [
+      priceLookupKeysByTierAndInterval.low.monthly,
+      priceLookupKeysByTierAndInterval.low.annual,
+      priceLookupKeysByTierAndInterval.mid.monthly,
+      priceLookupKeysByTierAndInterval.high.monthly,
+    ].map((lookupKey) => createPopulatedBillingPlan({ lookupKey }));
 
-    const actual = getCreateSubscriptionModalProps(organization, products);
+    const actual = getCreateSubscriptionModalProps(organization, plans);
+
     expect(actual).toEqual({
       createSubscriptionModalProps: {
         currentSeats: 3,
-        planLimits: { high: 25, low: 1, mid: 10 },
+        planLimits: { high: 25, low: 1, mid: 5 },
+        prices: {
+          [priceLookupKeysByTierAndInterval.low.annual]: {
+            amount: 50_000,
+            currency: "NGN",
+          },
+          [priceLookupKeysByTierAndInterval.low.monthly]: {
+            amount: 5000,
+            currency: "NGN",
+          },
+          [priceLookupKeysByTierAndInterval.mid.monthly]: {
+            amount: 15_000,
+            currency: "NGN",
+          },
+          [priceLookupKeysByTierAndInterval.high.monthly]: {
+            amount: 30_000,
+            currency: "NGN",
+          },
+        },
       },
     });
   });
 
-  test("should handle empty products", () => {
+  test("given: no plans, should: default every seat cap to 0 and have no prices", () => {
     const organization = createOrganizationWithMembershipsAndSubscriptions({
-      memberCount: 2,
-      stripeSubscriptions: [],
+      memberCount: 1,
+      subscriptions: [],
     });
-    const products: ProductsForBillingPage = [];
 
-    const actual = getCreateSubscriptionModalProps(organization, products);
+    const actual = getCreateSubscriptionModalProps(organization, []);
+
     expect(actual).toEqual({
       createSubscriptionModalProps: {
-        currentSeats: 2,
+        currentSeats: 1,
         planLimits: { high: 0, low: 0, mid: 0 },
+        prices: {},
+      },
+    });
+  });
+});
+
+describe("planPricesFromPlans()", () => {
+  test("given: active and inactive plans, should: price the active ones in major units and leave the inactive ones out", () => {
+    const plans = [
+      createPopulatedBillingPlan({
+        amountMinor: 1_250_050,
+        currency: "NGN",
+        lookupKey: priceLookupKeysByTierAndInterval.mid.monthly,
+      }),
+      createPopulatedBillingPlan({
+        active: false,
+        lookupKey: priceLookupKeysByTierAndInterval.mid.annual,
+      }),
+    ];
+
+    const actual = planPricesFromPlans(plans);
+
+    expect(actual).toEqual({
+      [priceLookupKeysByTierAndInterval.mid.monthly]: {
+        amount: 12_500.5,
+        currency: "NGN",
       },
     });
   });

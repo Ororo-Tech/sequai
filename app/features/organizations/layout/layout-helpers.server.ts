@@ -51,10 +51,9 @@ export function mapOnboardingUserToOrganizationLayoutProps({
     slug: membership.organization.slug,
     tier: getTierAndIntervalForLookupKey(
       // Actual plan if the organization has a subscription.
-      membership.organization.stripeSubscriptions.length > 0
+      membership.organization.subscriptions.length > 0
         ? // biome-ignore lint/style/noNonNullAssertion: The check above ensures that there is a subscription
-          membership.organization.stripeSubscriptions[0]!.items[0]!.price
-            .lookupKey
+          membership.organization.subscriptions[0]!.plan.lookupKey
         : // Default plan during the trial period.
           priceLookupKeysByTierAndInterval.high.annual,
     ).tier,
@@ -109,10 +108,10 @@ export function mapOnboardingUserToBillingSidebarCardProps({
     currentMembership.role === OrganizationMembershipRole.admin ||
     currentMembership.role === OrganizationMembershipRole.owner;
 
-  if (currentOrganization.stripeSubscriptions.length > 0) {
+  if (currentOrganization.subscriptions.length > 0) {
     // biome-ignore lint/style/noNonNullAssertion: The check above ensures that there is a subscription
-    const subscription = currentOrganization.stripeSubscriptions[0]!;
-    const isCancelled = subscription.status === "canceled";
+    const subscription = currentOrganization.subscriptions[0]!;
+    const isCancelled = subscription.status === "cancelled";
     return isCancelled
       ? {
           billingSidebarCardProps: {

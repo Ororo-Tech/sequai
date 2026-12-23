@@ -137,7 +137,6 @@ async function act(token: string, body: Record<string, string>) {
 describe("paying by bank transfer", () => {
   test("given: a workflow that only takes bank transfers, should: copy the account to the deal and show it instead of online payment", async () => {
     vi.stubEnv("PAYSTACK_SECRET_KEY", "sk_test_paystack");
-    vi.stubEnv("STRIPE_SECRET_KEY", "sk_test_stripe");
     const { deal, paymentStep, token } =
       await setupDealAwaitingPayment(bankOnly);
 

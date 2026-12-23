@@ -21,6 +21,8 @@ export default {
         "Unbegrenzte private Projekte",
         "Prioritäts-Support",
       ],
+      successTitle:
+        "Abonnement gekündigt. Es bleibt bis zum Ende des Zeitraums aktiv.",
       title: "Bist du sicher, dass du dein Abonnement kündigen möchtest?",
     },
     freeTrialBanner: {
@@ -33,40 +35,31 @@ export default {
       title:
         "Deine Organisation befindet sich derzeit in der kostenlosen Testphase.",
     },
-    openingCustomerPortal: "Kundenportal wird geöffnet ...",
+    openingPaymentPortal: "Zahlungseinstellungen werden geöffnet ...",
     pageDescription: "Verwalte deine Abrechnungsinformationen.",
     pageTitle: "Abrechnung",
+    paymentFailedBanner: {
+      button: "Zahlungsmethode aktualisieren",
+      description:
+        "Wir konnten deine Karte für die letzte Zahlung nicht belasten. Paystack versucht es erneut, du kannst deine Karte aber schon jetzt aktualisieren.",
+      title: "Deine letzte Zahlung ist fehlgeschlagen.",
+    },
     paymentInformation: {
       billingEmail: "Rechnungs-E-Mail",
       editButton: "Bearbeiten",
       heading: "Zahlungsinformationen",
     },
-    pendingDowngradeBanner: {
-      button: "Aktuelles Abonnement beibehalten",
-      description:
-        "Dein Abonnement wird am {{date}} auf den {{planName}}-Plan ({{billingInterval}}) herabgestuft.",
-      intervals: {
-        annual: "jährlich",
-        monthly: "monatlich",
-      },
-      loadingButton: "Abonnement wird aktualisiert ...",
-      successTitle: "Aktuelles Abonnement beibehalten",
-      title: "Herabstufung geplant",
-    },
     planInformation: {
-      amountFormat: "${{amount}}",
       currentPlan: "Aktueller Plan",
       heading: "Dein Plan",
       managePlan: "Plan verwalten",
       manageUsers: "Benutzer verwalten",
+      managePaymentMethod: "Zahlungsmethode verwalten",
       nextBillingDate: "Nächstes Abrechnungsdatum",
-      projectedTotal: "Voraussichtliche Summe",
-      rateFormatAnnual: "${{amount}} <1>pro Benutzer jährlich abgerechnet</1>",
-      rateFormatMonthly:
-        "${{amount}} <1>pro Benutzer monatlich abgerechnet</1>",
+      rateFormatAnnual: "{{amount}} <1>jährlich abgerechnet</1>",
+      rateFormatMonthly: "{{amount}} <1>monatlich abgerechnet</1>",
       users: "Benutzer",
       usersFormat: "{{current}} / {{max}}",
-      viewInvoices: "Rechnungen ansehen",
     },
     pricingModal: {
       addingPaymentInformation: "Zahlungsinformationen werden hinzugefügt ...",
@@ -253,7 +246,8 @@ export default {
         title: "Startup",
       },
     },
-    price: "{{price}} <1>/Benutzer pro Monat</1>",
+    price: "{{price}} <1>/Monat</1>",
+    priceAnnual: "{{price}} <1>/Jahr</1>",
     saveAnnually: "Spare bis zu 20% mit dem Jahresplan.",
   },
   pricingPage: {

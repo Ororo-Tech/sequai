@@ -1101,7 +1101,6 @@ function BankTransferPanel({
 
 const PROVIDER_KEYS = {
   paystack: "payment.payWithPaystack",
-  stripe: "payment.payWithStripe",
 } as const satisfies Record<DealPaymentProvider, string>;
 
 function PaymentStep({

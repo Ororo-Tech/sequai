@@ -18,7 +18,7 @@ import {
 } from "~/features/user-accounts/user-accounts-model.server";
 import { auth0Handlers } from "~/test/mocks/handlers/auth0";
 import { cloudinaryHandlers } from "~/test/mocks/handlers/cloudinary";
-import { stripeHandlers } from "~/test/mocks/handlers/stripe";
+import { paystackHandlers } from "~/test/mocks/handlers/paystack";
 import { setupMockServerLifecycle } from "~/test/msw-test-utils";
 import {
   createAuthenticatedRequest,
@@ -77,7 +77,7 @@ async function setup(userAccount = createPopulatedUserAccount()) {
 setupMockServerLifecycle(
   ...auth0Handlers,
   ...cloudinaryHandlers,
-  ...stripeHandlers,
+  ...paystackHandlers,
 );
 
 describe("/organizations/new route action", () => {

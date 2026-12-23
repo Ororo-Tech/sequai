@@ -53,7 +53,7 @@ export function WorkflowEditor({
     payment: PaymentSettings;
   };
   /** Online payment providers this server has keys for. */
-  configuredProviders: { paystack: boolean; stripe: boolean };
+  configuredProviders: { paystack: boolean };
   termsOptions: { id: string; name: string }[];
   termsUrl: string;
   templates: WorkflowTemplateOption[];

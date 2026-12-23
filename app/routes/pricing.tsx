@@ -8,6 +8,10 @@ import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import { Separator } from "~/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/components/ui/tabs";
+import { priceLookupKeysByTierAndInterval } from "~/features/billing/billing-constants";
+import { formatBillingAmount } from "~/features/billing/billing-helpers";
+import { planPricesFromPlans } from "~/features/billing/billing-helpers.server";
+import { retrieveBillingPlansFromDatabaseByLookupKeys } from "~/features/billing/billing-plans-model.server";
 import {
   FeatureListItem,
   FeaturesList,
@@ -26,17 +30,31 @@ import { Footer } from "~/features/landing/footer";
 import { Header } from "~/features/landing/header";
 import { getInstance } from "~/features/localization/i18next-middleware.server";
 
-export function loader({ context }: Route.LoaderArgs) {
+export async function loader({ context }: Route.LoaderArgs) {
   const i18n = getInstance(context);
-  return { pageTitle: i18n.t("billing:pricingPage.pageTitle") };
+  const plans = await retrieveBillingPlansFromDatabaseByLookupKeys(
+    Object.values(priceLookupKeysByTierAndInterval).flatMap((tier) =>
+      Object.values(tier),
+    ),
+  );
+  return {
+    pageTitle: i18n.t("billing:pricingPage.pageTitle"),
+    prices: planPricesFromPlans(plans),
+  };
 }
 
 export const meta: Route.MetaFunction = ({ loaderData }) => [
   { title: loaderData?.pageTitle },
 ];
 
-export default function PricingRoute() {
-  const { t } = useTranslation("billing", { keyPrefix: "pricing" });
+export default function PricingRoute({ loaderData }: Route.ComponentProps) {
+  const { t, i18n } = useTranslation("billing", { keyPrefix: "pricing" });
+  const priceLabel = (lookupKey: string) => {
+    const price = loaderData.prices[lookupKey];
+    return price
+      ? formatBillingAmount(price.amount, price.currency, i18n.language)
+      : "—";
+  };
   const { t: tPage } = useTranslation("billing", { keyPrefix: "pricingPage" });
   const [billingPeriod, setBillingPeriod] = useState("annual");
 
@@ -121,7 +139,11 @@ export default function PricingRoute() {
                         }}
                         i18nKey="pricing.price"
                         ns="billing"
-                        values={{ price: "$30" }}
+                        values={{
+                          price: priceLabel(
+                            priceLookupKeysByTierAndInterval.mid.monthly,
+                          ),
+                        }}
                       />
                     </TierCardPrice>
 
@@ -166,7 +188,11 @@ export default function PricingRoute() {
                         }}
                         i18nKey="pricing.price"
                         ns="billing"
-                        values={{ price: "$55" }}
+                        values={{
+                          price: priceLabel(
+                            priceLookupKeysByTierAndInterval.high.monthly,
+                          ),
+                        }}
                       />
                     </TierCardPrice>
 
@@ -245,9 +271,13 @@ export default function PricingRoute() {
                             <span className="text-muted-foreground text-sm font-normal" />
                           ),
                         }}
-                        i18nKey="pricing.price"
+                        i18nKey="pricing.priceAnnual"
                         ns="billing"
-                        values={{ price: "$25" }}
+                        values={{
+                          price: priceLabel(
+                            priceLookupKeysByTierAndInterval.mid.annual,
+                          ),
+                        }}
                       />
 
                       <OfferBadge>-15%</OfferBadge>
@@ -292,9 +322,13 @@ export default function PricingRoute() {
                             <span className="text-muted-foreground text-sm font-normal" />
                           ),
                         }}
-                        i18nKey="pricing.price"
+                        i18nKey="pricing.priceAnnual"
                         ns="billing"
-                        values={{ price: "$45" }}
+                        values={{
+                          price: priceLabel(
+                            priceLookupKeysByTierAndInterval.high.annual,
+                          ),
+                        }}
                       />
 
                       <OfferBadge>-20%</OfferBadge>

@@ -21,6 +21,8 @@ export default {
         "Unlimited private projects",
         "Priority support",
       ],
+      successTitle:
+        "Subscription cancelled. It stays active until the end of the period.",
       title: "Are you sure you want to cancel your subscription?",
     },
     freeTrialBanner: {
@@ -32,39 +34,31 @@ export default {
       },
       title: "Your organization is currently on a free trial.",
     },
-    openingCustomerPortal: "Opening customer portal ...",
+    openingPaymentPortal: "Opening payment settings ...",
     pageDescription: "Manage your billing information.",
     pageTitle: "Billing",
+    paymentFailedBanner: {
+      button: "Update payment method",
+      description:
+        "We couldn't charge your card for the last payment. Paystack will try again, but you can update your card now.",
+      title: "Your last payment failed.",
+    },
     paymentInformation: {
       billingEmail: "Billing Email",
       editButton: "Edit",
       heading: "Payment Information",
     },
-    pendingDowngradeBanner: {
-      button: "Keep current subscription",
-      description:
-        "Your subscription will downgrade to the {{planName}} ({{billingInterval}}) plan on {{date}}.",
-      intervals: {
-        annual: "annual",
-        monthly: "monthly",
-      },
-      loadingButton: "Updating subscription ...",
-      successTitle: "Current subscription kept",
-      title: "Downgrade scheduled",
-    },
     planInformation: {
-      amountFormat: "${{amount}}",
       currentPlan: "Current Plan",
       heading: "Your Plan",
       managePlan: "Manage plan",
       manageUsers: "Manage users",
+      managePaymentMethod: "Manage payment method",
       nextBillingDate: "Next Billing Date",
-      projectedTotal: "Projected Total",
-      rateFormatAnnual: "${{amount}} <1>per user billed annually</1>",
-      rateFormatMonthly: "${{amount}} <1>per user billed monthly</1>",
+      rateFormatAnnual: "{{amount}} <1>billed annually</1>",
+      rateFormatMonthly: "{{amount}} <1>billed monthly</1>",
       users: "Users",
       usersFormat: "{{current}} / {{max}}",
-      viewInvoices: "View invoices",
     },
     pricingModal: {
       addingPaymentInformation: "Adding payment information ...",
@@ -242,7 +236,8 @@ export default {
         title: "Startup",
       },
     },
-    price: "{{price}} <1>/user per month</1>",
+    price: "{{price}} <1>/month</1>",
+    priceAnnual: "{{price}} <1>/year</1>",
     saveAnnually: "Save up to 20% on the annual plan.",
   },
   pricingPage: {

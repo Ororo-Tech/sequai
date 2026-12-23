@@ -1,39 +1,36 @@
 import type { OrganizationWithMembershipsAndSubscriptions } from "../onboarding/onboarding-helpers.server";
-import type { Interval, Tier } from "./billing-constants";
-import type { StripeSubscriptionSchedulePhaseWithPrice } from "./billing-factories.server";
+import type { PlanPrice } from "./billing-helpers";
 import { getTierAndIntervalForLookupKey } from "./billing-helpers";
 import type { BillingPageProps } from "./billing-page";
 import type { CancelOrModifySubscriptionModalContentProps } from "./cancel-or-modify-subscription-modal-content";
 import type { CreateSubscriptionModalContentProps } from "./create-subscription-modal-content";
-import type { retrieveProductsFromDatabaseByPriceLookupKeys } from "./stripe-product-model.server";
-import type { retrieveLatestStripeSubscriptionWithActiveScheduleAndPhasesByOrganizationId } from "./stripe-subscription-model.server";
-import { StripeSubscriptionStatus } from "~/generated/client";
+import type { BillingPlan } from "~/generated/client";
+import { SubscriptionStatus } from "~/generated/client";
 
-const cancellableSubscriptionStatuses: StripeSubscriptionStatus[] = [
-  StripeSubscriptionStatus.active,
-  StripeSubscriptionStatus.trialing,
-  StripeSubscriptionStatus.past_due,
-  StripeSubscriptionStatus.paused,
+const cancellableSubscriptionStatuses: SubscriptionStatus[] = [
+  SubscriptionStatus.active,
+  SubscriptionStatus.attention,
 ] as const;
 
-export type StripeSubscriptionData = NonNullable<
-  Awaited<
-    ReturnType<
-      typeof retrieveLatestStripeSubscriptionWithActiveScheduleAndPhasesByOrganizationId
-    >
-  >
->;
+/** A plan's price in major units (naira, not kobo) and its currency. */
+export function getPlanPrice(plan: BillingPlan): PlanPrice {
+  return { amount: plan.amountMinor / 100, currency: plan.currency };
+}
 
-export function mapStripeSubscriptionDataToBillingPageProps({
+export function mapSubscriptionDataToBillingPageProps({
   organization,
   now,
+  trialPlan,
 }: {
   organization: OrganizationWithMembershipsAndSubscriptions;
   now: Date;
+  /** The plan the trial is on, once it ends: shown as the trial's price. */
+  trialPlan?: BillingPlan;
 }): Omit<BillingPageProps, "createSubscriptionModalProps"> {
-  const subscription = organization.stripeSubscriptions[0];
+  const subscription = organization.subscriptions[0];
 
   if (!subscription) {
+    const trialPrice = trialPlan ? getPlanPrice(trialPlan) : undefined;
     return {
       billingEmail: organization.billingEmail,
       cancelAtPeriodEnd: false,
@@ -42,121 +39,65 @@ export function mapStripeSubscriptionDataToBillingPageProps({
         currentTier: "high",
         currentTierInterval: "monthly",
       },
+      currency: trialPrice?.currency.toUpperCase() ?? "NGN",
       currentInterval: "monthly",
-      currentMonthlyRatePerUser: 85,
       currentPeriodEnd: organization.trialEnd,
+      currentPrice: trialPrice?.amount ?? null,
       currentSeats: organization._count.memberships,
       currentTier: "high",
       isEnterprisePlan: false,
       isOnFreeTrial: true,
-      maxSeats: 25,
+      maxSeats: trialPlan?.maxSeats ?? 25,
       organizationSlug: organization.slug,
-      projectedTotal: Number((85 * organization._count.memberships).toFixed(2)),
       subscriptionStatus: "active",
     };
   }
 
-  const items = subscription.items;
-
-  // 1. Determine the end of the current billing period by taking the max timestamp
-  const currentPeriodEnd = new Date(
-    Math.max(...items.map((item) => item.currentPeriodEnd.getTime())),
-  );
-
-  // 2. Use the first item to derive price, tier, and seats
-  // biome-ignore lint/style/noNonNullAssertion: check above ensures for null values
-  const { price } = items[0]!;
-
-  // 3. Parse max seats from metadata.max_seats (string or number)
-  const rawMaxSeats = price.product.maxSeats;
-  const maxSeats =
-    typeof rawMaxSeats === "string"
-      ? Number.parseInt(rawMaxSeats, 10)
-      : typeof rawMaxSeats === "number"
-        ? rawMaxSeats
-        : 1;
+  const { plan } = subscription;
+  const currentPeriodEnd = subscription.currentPeriodEnd;
   const currentSeats = organization._count.memberships;
+  const { tier, interval } = getTierAndIntervalForLookupKey(plan.lookupKey);
+  const cancelAtPeriodEnd = subscription.status === "non_renewing";
 
-  // 4. Compute the per-user rate in dollars
-  const cents = price.unitAmount;
-  const currentMonthlyRatePerUser = cents / 100;
-
-  // 5. Humanize the tier name (capitalize lookupKey prefix)
-  const currentTier = getTierAndIntervalForLookupKey(price.lookupKey).tier;
-
-  // 6. Determine subscriptionStatus
+  // A subscription that won't renew stays active until the period it paid for
+  // runs out.
   let subscriptionStatus: "active" | "inactive" | "paused";
-  if (subscription.cancelAtPeriodEnd && now > currentPeriodEnd) {
+  if (cancelAtPeriodEnd && now > currentPeriodEnd) {
     subscriptionStatus = "paused";
   } else if (
     subscription.status === "active" ||
-    subscription.status === "trialing"
+    subscription.status === "non_renewing" ||
+    subscription.status === "attention"
   ) {
     subscriptionStatus = "active";
   } else {
     subscriptionStatus = "inactive";
   }
 
-  // 7. Projected total = per-user rate × seats (rounded to 2 decimal places)
-  const projectedTotal = Number(
-    (currentMonthlyRatePerUser * organization._count.memberships).toFixed(2),
-  );
-
-  // 8. Cancel or modify subscription modal props
-  const { tier, interval } = getTierAndIntervalForLookupKey(price.lookupKey);
   const cancelOrModifySubscriptionModalProps: CancelOrModifySubscriptionModalContentProps =
     {
-      canCancelSubscription:
-        !subscription.cancelAtPeriodEnd &&
-        cancellableSubscriptionStatuses.includes(subscription.status),
+      canCancelSubscription: cancellableSubscriptionStatuses.includes(
+        subscription.status,
+      ),
       currentTier: tier,
       currentTierInterval: interval,
     };
 
-  // 9. Pending change
-  // 9.1) Grab the upcoming schedule (if any)
-  const schedule = subscription.schedule;
-  let nextPhase: StripeSubscriptionSchedulePhaseWithPrice | undefined;
-  if (schedule) {
-    nextPhase = schedule.phases.find(
-      (p) => p.startDate.getTime() > now.getTime(),
-    );
-  }
-
-  // 9.2) If there’s a nextPhase, derive its price & quantity
-  let pendingTier: Tier | undefined;
-  let pendingInterval: Interval | undefined;
-  if (nextPhase) {
-    const { tier, interval } = getTierAndIntervalForLookupKey(
-      nextPhase.price.lookupKey,
-    );
-    pendingTier = tier;
-    pendingInterval = interval;
-  }
-
   return {
     billingEmail: organization.billingEmail,
-    cancelAtPeriodEnd: subscription.cancelAtPeriodEnd,
+    cancelAtPeriodEnd,
     cancelOrModifySubscriptionModalProps,
+    currency: plan.currency.toUpperCase(),
     currentInterval: interval,
-    currentMonthlyRatePerUser,
     currentPeriodEnd,
+    currentPrice: plan.amountMinor / 100,
     currentSeats,
-    currentTier,
+    currentTier: tier,
     isEnterprisePlan: false,
     isOnFreeTrial: false,
-    maxSeats,
+    maxSeats: plan.maxSeats,
     organizationSlug: organization.slug,
-    pendingChange: nextPhase
-      ? {
-          pendingChangeDate: nextPhase.startDate,
-          // biome-ignore lint/style/noNonNullAssertion: check above ensures for null values
-          pendingInterval: pendingInterval!,
-          // biome-ignore lint/style/noNonNullAssertion: check above ensures for null values
-          pendingTier: pendingTier!,
-        }
-      : undefined,
-    projectedTotal,
+    paymentFailed: subscription.status === "attention",
     subscriptionStatus,
   };
 }
@@ -170,22 +111,29 @@ export function mapStripeSubscriptionDataToBillingPageProps({
 export const extractBaseUrl = (url: URL) =>
   `${process.env.NODE_ENV === "production" ? "https:" : "http:"}//${url.host}`;
 
-export type ProductsForBillingPage = Awaited<
-  ReturnType<typeof retrieveProductsFromDatabaseByPriceLookupKeys>
->;
-
 export function getCreateSubscriptionModalProps(
   organization: OrganizationWithMembershipsAndSubscriptions,
-  products: ProductsForBillingPage,
+  plans: BillingPlan[],
 ): { createSubscriptionModalProps: CreateSubscriptionModalContentProps } {
-  const [low = 0, mid = 0, high = 0] = products
-    .map(({ maxSeats }) => maxSeats)
-    .toSorted((a, b) => a - b);
+  const [low = 0, mid = 0, high = 0] = [
+    ...new Set(plans.map(({ maxSeats }) => maxSeats)),
+  ].toSorted((a, b) => a - b);
 
   return {
     createSubscriptionModalProps: {
       currentSeats: organization._count.memberships,
       planLimits: { high, low, mid },
+      prices: planPricesFromPlans(plans),
     },
   };
+}
+
+/** Each plan's price by lookup key, in major units of the plan's currency. */
+export function planPricesFromPlans(plans: BillingPlan[]) {
+  const prices: Record<string, PlanPrice> = {};
+  for (const plan of plans) {
+    if (!plan.active) continue;
+    prices[plan.lookupKey] = getPlanPrice(plan);
+  }
+  return prices;
 }

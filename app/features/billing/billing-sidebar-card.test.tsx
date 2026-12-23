@@ -14,6 +14,7 @@ const createProps: Factory<BillingSidebarCardProps> = ({
       low: 1,
       mid: 10,
     },
+    prices: {},
   },
   state = "trialing",
   showButton = true,

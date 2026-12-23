@@ -5,25 +5,18 @@ import { describe, expect, onTestFinished, test } from "vitest";
 import { action } from "./billing";
 import {
   CANCEL_SUBSCRIPTION_INTENT,
-  KEEP_CURRENT_SUBSCRIPTION_INTENT,
+  MANAGE_PAYMENT_METHOD_INTENT,
   OPEN_CHECKOUT_SESSION_INTENT,
   priceLookupKeysByTierAndInterval,
   RESUME_SUBSCRIPTION_INTENT,
   SWITCH_SUBSCRIPTION_INTENT,
   UPDATE_BILLING_EMAIL_INTENT,
-  VIEW_INVOICES_INTENT,
 } from "~/features/billing/billing-constants";
 import {
-  createPopulatedStripeSubscriptionScheduleWithPhasesAndPrice,
-  createPopulatedStripeSubscriptionWithItemsAndPrice,
+  createPopulatedSubscriptionWithPlan,
   getRandomLookupKey,
 } from "~/features/billing/billing-factories.server";
-import { retrieveStripePriceFromDatabaseByLookupKey } from "~/features/billing/stripe-prices-model.server";
-import { retrieveStripeSubscriptionFromDatabaseById } from "~/features/billing/stripe-subscription-model.server";
-import {
-  retrieveStripeSubscriptionScheduleFromDatabaseById,
-  saveSubscriptionScheduleWithPhasesAndPriceToDatabase,
-} from "~/features/billing/stripe-subscription-schedule-model.server";
+import { retrieveSubscriptionFromDatabaseById } from "~/features/billing/subscriptions-model.server";
 import { createPopulatedOrganization } from "~/features/organizations/organizations-factories.server";
 import { addMembersToOrganizationInDatabaseById } from "~/features/organizations/organizations-model.server";
 import { createPopulatedUserAccount } from "~/features/user-accounts/user-accounts-factories.server";
@@ -35,7 +28,7 @@ import type { Organization, UserAccount } from "~/generated/client";
 import { OrganizationMembershipRole } from "~/generated/client";
 import { auth0Handlers } from "~/test/mocks/handlers/auth0";
 import { cloudinaryHandlers } from "~/test/mocks/handlers/cloudinary";
-import { stripeHandlers } from "~/test/mocks/handlers/stripe";
+import { paystackHandlers } from "~/test/mocks/handlers/paystack";
 import { setupMockServerLifecycle } from "~/test/msw-test-utils";
 import {
   setupUserWithOrgAndAddAsMember,
@@ -45,6 +38,7 @@ import {
   createAuthenticatedRequest,
   createOrganizationMembershipTestContextProvider,
 } from "~/test/test-utils";
+import { prisma } from "~/utils/database.server";
 import type { DataWithResponseInit } from "~/utils/http-responses.server";
 import {
   badRequest,
@@ -91,8 +85,24 @@ async function sendAuthenticatedRequest({
 const server = setupMockServerLifecycle(
   ...auth0Handlers,
   ...cloudinaryHandlers,
-  ...stripeHandlers,
+  ...paystackHandlers,
 );
+
+/** Records the requests the mock Paystack answers whose path matches. */
+function listenForPaystackRequests(path: string | RegExp) {
+  const calls: string[] = [];
+  const listener = ({ request }: { request: Request }) => {
+    const { pathname } = new URL(request.url);
+    if (typeof path === "string" ? pathname === path : path.test(pathname)) {
+      calls.push(pathname);
+    }
+  };
+  server.events.on("response:mocked", listener);
+  onTestFinished(() => {
+    server.events.removeListener("response:mocked", listener);
+  });
+  return calls;
+}
 
 describe("/organizations/:organizationSlug/settings/billing route action", () => {
   test("given: an unauthenticated request, should: throw a redirect to the login page", async () => {
@@ -167,135 +177,37 @@ describe("/organizations/:organizationSlug/settings/billing route action", () =>
     test.each([
       OrganizationMembershipRole.admin,
       OrganizationMembershipRole.owner,
-    ])("given: a valid request from a %s, should: return a 302 and redirect to the customer portal", async (role) => {
-      // listen for the Stripe "cancel subscription" POST
-      let stripeCancelCalled = false;
-      const cancelListener = ({ request }: { request: Request }) => {
-        if (new URL(request.url).pathname === "/v1/billing_portal/sessions") {
-          stripeCancelCalled = true;
-        }
-      };
-      server.events.on("response:mocked", cancelListener);
-      onTestFinished(() => {
-        server.events.removeListener("response:mocked", cancelListener);
-      });
-
-      const { user, organization } = await setupUserWithOrgAndAddAsMember({
-        role,
-      });
-
-      const actual = (await sendAuthenticatedRequest({
-        formData: toFormData({ intent }),
-        organizationSlug: organization.slug,
-        user,
-      })) as Response;
-
-      expect(actual.status).toEqual(302);
-      expect(actual.headers.get("Location")).toMatch(
-        /^https:\/\/billing\.stripe\.com\/p\/session\/\w+(?:\?.*)?$/,
-      );
-      expect(stripeCancelCalled).toEqual(true);
-    });
-  });
-
-  describe(`${KEEP_CURRENT_SUBSCRIPTION_INTENT} intent`, () => {
-    const intent = KEEP_CURRENT_SUBSCRIPTION_INTENT;
-
-    test("given: a member role, should: return a 403", async () => {
-      const { user, organization } = await setupUserWithOrgAndAddAsMember({
-        role: OrganizationMembershipRole.member,
-      });
-
-      const actual = (await sendAuthenticatedRequest({
-        formData: toFormData({ intent }),
-        organizationSlug: organization.slug,
-        user,
-      })) as DataWithResponseInit<object>;
-
-      expect(actual.init?.status).toEqual(forbidden().init?.status);
-    });
-
-    test.each([
-      OrganizationMembershipRole.admin,
-      OrganizationMembershipRole.owner,
-    ])("given: a %s role without pending schedule, should: return a 200 and NOT call the release endpoint", async (role) => {
-      let releaseCalled = false;
-      const listener = ({ request }: { request: Request }) => {
-        if (
-          /^\/v1\/subscription_schedules\/.+\/release$/.test(
-            new URL(request.url).pathname,
-          )
-        ) {
-          releaseCalled = true;
-        }
-      };
-      server.events.on("response:mocked", listener);
-      onTestFinished(() => {
-        server.events.removeListener("response:mocked", listener);
-      });
-
-      const { user, organization } = await setupUserWithOrgAndAddAsMember({
-        role,
-      });
-
-      const response = (await sendAuthenticatedRequest({
-        formData: toFormData({ intent }),
-        organizationSlug: organization.slug,
-        user,
-      })) as DataWithResponseInit<object>;
-
-      expect(response.data).toEqual({});
-      expect(releaseCalled).toEqual(false);
-    });
-
-    test.each([
-      OrganizationMembershipRole.admin,
-      OrganizationMembershipRole.owner,
-    ])("given: a %s role with pending schedule, should: return a 200, call the release endpoint and delete the schedule from the database", async (role) => {
-      let releaseCalled = false;
-      const listener = ({ request }: { request: Request }) => {
-        if (
-          /^\/v1\/subscription_schedules\/.+\/release$/.test(
-            new URL(request.url).pathname,
-          )
-        ) {
-          releaseCalled = true;
-        }
-      };
-      server.events.on("response:mocked", listener);
-      onTestFinished(() => {
-        server.events.removeListener("response:mocked", listener);
-      });
-
+    ])("given: a valid request from a %s, should: stop the subscription renewing on Paystack and keep it until the period ends", async (role) => {
+      const disableCalls = listenForPaystackRequests("/subscription/disable");
       const { user, organization, subscription } =
-        await setupUserWithOrgAndAddAsMember({
-          lookupKey: priceLookupKeysByTierAndInterval.mid.monthly,
-          role,
-        });
-      const price = await retrieveStripePriceFromDatabaseByLookupKey(
-        priceLookupKeysByTierAndInterval.low.monthly,
-      );
-      const subscriptionSchedule =
-        createPopulatedStripeSubscriptionScheduleWithPhasesAndPrice({
-          phases: [{ price: price! }],
-          subscriptionId: subscription.stripeId,
-        });
-      await saveSubscriptionScheduleWithPhasesAndPriceToDatabase(
-        subscriptionSchedule,
-      );
+        await setupUserWithOrgAndAddAsMember({ role });
 
-      const response = (await sendAuthenticatedRequest({
+      const actual = (await sendAuthenticatedRequest({
         formData: toFormData({ intent }),
         organizationSlug: organization.slug,
         user,
       })) as DataWithResponseInit<object>;
 
-      expect(response.data).toEqual({});
-      expect(releaseCalled).toEqual(true);
-      const schedule = await retrieveStripeSubscriptionScheduleFromDatabaseById(
-        subscriptionSchedule.stripeId,
+      expect(actual.data).toEqual({});
+      expect(disableCalls).toHaveLength(1);
+      const updated = await retrieveSubscriptionFromDatabaseById(
+        subscription.id,
       );
-      expect(schedule).toEqual(null);
+      expect(updated?.status).toEqual("non_renewing");
+    });
+
+    test("given: an organization without a subscription, should: throw", async () => {
+      const { user, organization } = await setupUserWithTrialOrgAndAddAsMember({
+        role: OrganizationMembershipRole.owner,
+      });
+
+      await expect(
+        sendAuthenticatedRequest({
+          formData: toFormData({ intent }),
+          organizationSlug: organization.slug,
+          user,
+        }),
+      ).rejects.toThrow("Organization has no active subscription");
     });
   });
 
@@ -320,18 +232,10 @@ describe("/organizations/:organizationSlug/settings/billing route action", () =>
     test.each([
       OrganizationMembershipRole.admin,
       OrganizationMembershipRole.owner,
-    ])("given: a valid request from a %s, should: return a 302 and redirect to the customer portal", async (role) => {
-      let checkoutSessionCalled = false;
-      const checkoutListener = ({ request }: { request: Request }) => {
-        if (new URL(request.url).pathname === "/v1/checkout/sessions") {
-          checkoutSessionCalled = true;
-        }
-      };
-      server.events.on("response:mocked", checkoutListener);
-      onTestFinished(() => {
-        server.events.removeListener("response:mocked", checkoutListener);
-      });
-
+    ])("given: a valid request from a %s, should: return a 302 to the Paystack checkout and remember the payment", async (role) => {
+      const initializeCalls = listenForPaystackRequests(
+        "/transaction/initialize",
+      );
       const { user, organization } = await setupUserWithTrialOrgAndAddAsMember({
         role,
       });
@@ -344,26 +248,26 @@ describe("/organizations/:organizationSlug/settings/billing route action", () =>
 
       expect(response.status).toEqual(302);
       expect(response.headers.get("Location")).toMatch(
-        /^https:\/\/checkout\.stripe\.com\/pay\/cs_[\dA-Za-z]+(?:\?.*)?$/,
+        /^https:\/\/checkout\.paystack\.com\/sub_[\dA-Za-z]+$/,
       );
-      expect(checkoutSessionCalled).toEqual(true);
+      expect(initializeCalls).toHaveLength(1);
+      const checkouts = await prisma.subscriptionCheckout.findMany({
+        where: { organizationId: organization.id },
+      });
+      expect(checkouts).toHaveLength(1);
+      expect(checkouts[0]).toMatchObject({
+        completedAt: null,
+        purchasedById: user.id,
+      });
     });
 
     test.each([
       OrganizationMembershipRole.admin,
       OrganizationMembershipRole.owner,
     ])("given: a valid request from a %s, but their organization has too many members for the chosen plan, should: return a 409", async (role) => {
-      let checkoutSessionCalled = false;
-      const checkoutListener = ({ request }: { request: Request }) => {
-        if (new URL(request.url).pathname === "/v1/checkout/sessions") {
-          checkoutSessionCalled = true;
-        }
-      };
-      server.events.on("response:mocked", checkoutListener);
-      onTestFinished(() => {
-        server.events.removeListener("response:mocked", checkoutListener);
-      });
-
+      const initializeCalls = listenForPaystackRequests(
+        "/transaction/initialize",
+      );
       const { user, organization } = await setupUserWithTrialOrgAndAddAsMember({
         role,
       });
@@ -388,24 +292,16 @@ describe("/organizations/:organizationSlug/settings/billing route action", () =>
       const expected = conflict();
 
       expect(actual).toEqual(expected);
-      expect(checkoutSessionCalled).toEqual(false);
+      expect(initializeCalls).toHaveLength(0);
     });
 
     test.each([
       OrganizationMembershipRole.admin,
       OrganizationMembershipRole.owner,
     ])("given: a valid request from a %s, but their organization already has a subscription, should: return a 409", async (role) => {
-      let checkoutSessionCalled = false;
-      const checkoutListener = ({ request }: { request: Request }) => {
-        if (new URL(request.url).pathname === "/v1/checkout/sessions") {
-          checkoutSessionCalled = true;
-        }
-      };
-      server.events.on("response:mocked", checkoutListener);
-      onTestFinished(() => {
-        server.events.removeListener("response:mocked", checkoutListener);
-      });
-
+      const initializeCalls = listenForPaystackRequests(
+        "/transaction/initialize",
+      );
       const { user, organization } = await setupUserWithOrgAndAddAsMember({
         role,
       });
@@ -421,7 +317,27 @@ describe("/organizations/:organizationSlug/settings/billing route action", () =>
       const expected = conflict();
 
       expect(actual).toEqual(expected);
-      expect(checkoutSessionCalled).toEqual(false);
+      expect(initializeCalls).toHaveLength(0);
+    });
+
+    test("given: an organization whose subscription was cancelled, should: let them subscribe again", async () => {
+      const { user, organization } = await setupUserWithOrgAndAddAsMember({
+        role: OrganizationMembershipRole.owner,
+        subscription: createPopulatedSubscriptionWithPlan({
+          status: "cancelled",
+        }),
+      });
+
+      const response = (await sendAuthenticatedRequest({
+        formData: toFormData({
+          intent,
+          lookupKey: priceLookupKeysByTierAndInterval.low.monthly,
+        }),
+        organizationSlug: organization.slug,
+        user,
+      })) as Response;
+
+      expect(response.status).toEqual(302);
     });
   });
 
@@ -446,26 +362,13 @@ describe("/organizations/:organizationSlug/settings/billing route action", () =>
     test.each([
       OrganizationMembershipRole.admin,
       OrganizationMembershipRole.owner,
-    ])("given: a valid request from a %s and a subscription that is set to cancel at period end, should: return a 200 and call the update endpoint and update the subscription in the database", async (role) => {
-      let resumeCalled = false;
-      const listener = ({ request }: { request: Request }) => {
-        if (
-          new URL(request.url).pathname ===
-          `/v1/subscriptions/${subscription.stripeId}`
-        ) {
-          resumeCalled = true;
-        }
-      };
-      server.events.on("response:mocked", listener);
-      onTestFinished(() => {
-        server.events.removeListener("response:mocked", listener);
-      });
-
+    ])("given: a valid request from a %s and a subscription that won't renew, should: turn renewal back on in Paystack and in the database", async (role) => {
+      const enableCalls = listenForPaystackRequests("/subscription/enable");
       const { user, organization, subscription } =
         await setupUserWithOrgAndAddAsMember({
           role,
-          subscription: createPopulatedStripeSubscriptionWithItemsAndPrice({
-            cancelAtPeriodEnd: true,
+          subscription: createPopulatedSubscriptionWithPlan({
+            status: "non_renewing",
           }),
         });
 
@@ -476,11 +379,27 @@ describe("/organizations/:organizationSlug/settings/billing route action", () =>
       })) as DataWithResponseInit<object>;
 
       expect(response.data).toEqual({});
-      expect(resumeCalled).toEqual(true);
+      expect(enableCalls).toHaveLength(1);
+      const updated = await retrieveSubscriptionFromDatabaseById(
+        subscription.id,
+      );
+      expect(updated?.status).toEqual("active");
+    });
 
-      const updatedSubscription =
-        await retrieveStripeSubscriptionFromDatabaseById(subscription.stripeId);
-      expect(updatedSubscription?.cancelAtPeriodEnd).toEqual(false);
+    test("given: a subscription that already renews, should: return a 200 without calling Paystack", async () => {
+      const enableCalls = listenForPaystackRequests("/subscription/enable");
+      const { user, organization } = await setupUserWithOrgAndAddAsMember({
+        role: OrganizationMembershipRole.owner,
+      });
+
+      const response = (await sendAuthenticatedRequest({
+        formData: toFormData({ intent }),
+        organizationSlug: organization.slug,
+        user,
+      })) as DataWithResponseInit<object>;
+
+      expect(response.data).toEqual({});
+      expect(enableCalls).toHaveLength(0);
     });
   });
 
@@ -549,33 +468,23 @@ describe("/organizations/:organizationSlug/settings/billing route action", () =>
       })) as DataWithResponseInit<object>;
 
       expect(response.init?.status).toEqual(400);
-      expect(response.data).toEqual({ message: "Price not found" });
+      expect(response.data).toEqual({ message: "Plan not found" });
     });
 
     test.each([
       OrganizationMembershipRole.admin,
       OrganizationMembershipRole.owner,
-    ])("given: a valid request from a %s, should: return a 302 and redirect to the customer portal", async (role) => {
-      let switchSessionCalled = false;
-      const switchListener = ({ request }: { request: Request }) => {
-        if (new URL(request.url).pathname === "/v1/billing_portal/sessions") {
-          switchSessionCalled = true;
-        }
-      };
-      server.events.on("response:mocked", switchListener);
-      onTestFinished(() => {
-        server.events.removeListener("response:mocked", switchListener);
-      });
-
-      const { user, organization } = await setupUserWithOrgAndAddAsMember({
-        lookupKey: getRandomLookupKey(),
-        role,
-      });
+    ])("given: a valid request from a %s, should: return a 302 to the Paystack checkout for the new plan and remember which subscription it replaces", async (role) => {
+      const { user, organization, subscription } =
+        await setupUserWithOrgAndAddAsMember({
+          lookupKey: priceLookupKeysByTierAndInterval.mid.monthly,
+          role,
+        });
 
       const response = (await sendAuthenticatedRequest({
         formData: toFormData({
           intent,
-          lookupKey: priceLookupKeysByTierAndInterval.low.monthly,
+          lookupKey: priceLookupKeysByTierAndInterval.high.monthly,
         }),
         organizationSlug: organization.slug,
         user,
@@ -583,9 +492,30 @@ describe("/organizations/:organizationSlug/settings/billing route action", () =>
 
       expect(response.status).toEqual(302);
       expect(response.headers.get("Location")).toMatch(
-        /^https:\/\/billing\.stripe\.com\/p\/session\/\w+(?:\?.*)?$/,
+        /^https:\/\/checkout\.paystack\.com\/sub_[\dA-Za-z]+$/,
       );
-      expect(switchSessionCalled).toEqual(true);
+      const checkout = await prisma.subscriptionCheckout.findFirstOrThrow({
+        where: { organizationId: organization.id },
+      });
+      expect(checkout.replacesSubscriptionId).toEqual(subscription.id);
+    });
+
+    test("given: the plan they're already on, should: return a 409", async () => {
+      const { user, organization } = await setupUserWithOrgAndAddAsMember({
+        lookupKey: priceLookupKeysByTierAndInterval.mid.monthly,
+        role: OrganizationMembershipRole.owner,
+      });
+
+      const response = (await sendAuthenticatedRequest({
+        formData: toFormData({
+          intent,
+          lookupKey: priceLookupKeysByTierAndInterval.mid.monthly,
+        }),
+        organizationSlug: organization.slug,
+        user,
+      })) as DataWithResponseInit<object>;
+
+      expect(response).toEqual(conflict());
     });
   });
 
@@ -657,17 +587,6 @@ describe("/organizations/:organizationSlug/settings/billing route action", () =>
       OrganizationMembershipRole.admin,
       OrganizationMembershipRole.owner,
     ])("given: a valid request from a %s with a new email, should: update the billing email and return a 200", async (role) => {
-      let updateCustomerCalled = false;
-      const updateListener = ({ request }: { request: Request }) => {
-        if (new URL(request.url).pathname.startsWith("/v1/customers")) {
-          updateCustomerCalled = true;
-        }
-      };
-      server.events.on("response:mocked", updateListener);
-      onTestFinished(() => {
-        server.events.removeListener("response:mocked", updateListener);
-      });
-
       const { user, organization } = await setupUserWithOrgAndAddAsMember({
         organization: createPopulatedOrganization({
           billingEmail: "old@example.com",
@@ -685,48 +604,15 @@ describe("/organizations/:organizationSlug/settings/billing route action", () =>
       })) as DataWithResponseInit<object>;
 
       expect(response.data).toEqual({});
-      expect(updateCustomerCalled).toEqual(true);
-    });
-
-    test.each([
-      OrganizationMembershipRole.admin,
-      OrganizationMembershipRole.owner,
-    ])("given: a valid request from a %s with the same email, should: skip the update and return a 200", async (role) => {
-      let updateCustomerCalled = false;
-      const updateListener = ({ request }: { request: Request }) => {
-        if (new URL(request.url).pathname.startsWith("/v1/customers")) {
-          updateCustomerCalled = true;
-        }
-      };
-      server.events.on("response:mocked", updateListener);
-      onTestFinished(() => {
-        server.events.removeListener("response:mocked", updateListener);
+      const updated = await prisma.organization.findUniqueOrThrow({
+        where: { id: organization.id },
       });
-
-      const currentEmail = "same@example.com";
-      const { user, organization } = await setupUserWithOrgAndAddAsMember({
-        organization: createPopulatedOrganization({
-          billingEmail: currentEmail,
-        }),
-        role,
-      });
-
-      const response = (await sendAuthenticatedRequest({
-        formData: toFormData({
-          billingEmail: currentEmail,
-          intent,
-        }),
-        organizationSlug: organization.slug,
-        user,
-      })) as DataWithResponseInit<object>;
-
-      expect(response.data).toEqual({});
-      expect(updateCustomerCalled).toEqual(false);
+      expect(updated.billingEmail).toEqual("new@example.com");
     });
   });
 
-  describe(`${VIEW_INVOICES_INTENT} intent`, () => {
-    const intent = VIEW_INVOICES_INTENT;
+  describe(`${MANAGE_PAYMENT_METHOD_INTENT} intent`, () => {
+    const intent = MANAGE_PAYMENT_METHOD_INTENT;
 
     test("given: a valid request from a member, should: return a 403", async () => {
       const { user, organization } = await setupUserWithOrgAndAddAsMember({
@@ -746,21 +632,9 @@ describe("/organizations/:organizationSlug/settings/billing route action", () =>
     test.each([
       OrganizationMembershipRole.admin,
       OrganizationMembershipRole.owner,
-    ])("given: a valid request from a %s, should: return a 302 and redirect to the customer portal", async (role) => {
-      let portalSessionCalled = false;
-      const portalListener = ({ request }: { request: Request }) => {
-        if (new URL(request.url).pathname === "/v1/billing_portal/sessions") {
-          portalSessionCalled = true;
-        }
-      };
-      server.events.on("response:mocked", portalListener);
-      onTestFinished(() => {
-        server.events.removeListener("response:mocked", portalListener);
-      });
-
-      const { user, organization } = await setupUserWithOrgAndAddAsMember({
-        role,
-      });
+    ])("given: a valid request from a %s, should: return a 302 and redirect to the Paystack page for changing the card", async (role) => {
+      const { user, organization, subscription } =
+        await setupUserWithOrgAndAddAsMember({ role });
 
       const response = (await sendAuthenticatedRequest({
         formData: toFormData({ intent }),
@@ -769,10 +643,9 @@ describe("/organizations/:organizationSlug/settings/billing route action", () =>
       })) as Response;
 
       expect(response.status).toEqual(302);
-      expect(response.headers.get("Location")).toMatch(
-        /^https:\/\/billing\.stripe\.com\/p\/session\/\w+(?:\?.*)?$/,
+      expect(response.headers.get("Location")).toEqual(
+        `https://paystack.com/manage/${subscription.id}`,
       );
-      expect(portalSessionCalled).toEqual(true);
     });
   });
 });

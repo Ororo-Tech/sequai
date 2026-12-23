@@ -35,8 +35,8 @@ import type { Organization, UserAccount } from "~/generated/client";
 import { OrganizationMembershipRole } from "~/generated/client";
 import { auth0Handlers } from "~/test/mocks/handlers/auth0";
 import { cloudinaryHandlers } from "~/test/mocks/handlers/cloudinary";
+import { paystackHandlers } from "~/test/mocks/handlers/paystack";
 import { resendHandlers } from "~/test/mocks/handlers/resend";
-import { stripeHandlers } from "~/test/mocks/handlers/stripe";
 import { setupMockServerLifecycle } from "~/test/msw-test-utils";
 import {
   setupUserWithOrgAndAddAsMember,
@@ -116,11 +116,11 @@ async function setupMultipleMembers({
   return users;
 }
 
-const server = setupMockServerLifecycle(
+setupMockServerLifecycle(
   ...auth0Handlers,
   ...cloudinaryHandlers,
   ...resendHandlers,
-  ...stripeHandlers,
+  ...paystackHandlers,
 );
 
 describe(`${createUrl(":organizationSlug")} route action`, () => {
@@ -606,18 +606,6 @@ describe(`${createUrl(":organizationSlug")} route action`, () => {
       initialTargetRole,
       newRole,
     }) => {
-      // Add MSW event listener for Stripe subscription update - but it shouldn't be called
-      let stripeUpdateCalled = false;
-      const updateListener = ({ request }: { request: Request }) => {
-        if (new URL(request.url).pathname.startsWith("/v1/subscriptions/")) {
-          stripeUpdateCalled = true;
-        }
-      };
-      server.events.on("response:mocked", updateListener);
-      onTestFinished(() => {
-        server.events.removeListener("response:mocked", updateListener);
-      });
-
       const { user: adminUser, organization } =
         await setupUserWithOrgAndAddAsMember({
           role: OrganizationMembershipRole.admin,
@@ -648,27 +636,12 @@ describe(`${createUrl(":organizationSlug")} route action`, () => {
         );
       expect(membership?.role).toEqual(newRole);
       expect(membership?.deactivatedAt).toBeNull();
-
-      // Verify Stripe was NOT called (since this is just a role change)
-      expect(stripeUpdateCalled).toEqual(false);
     });
 
     test.each([
       OrganizationMembershipRole.member,
       OrganizationMembershipRole.admin,
     ])("given: the user is an admin and deactivates another member with role %s, should: return 200 ok and deactivate the membership", async (initialTargetRole) => {
-      // Add MSW event listener for Stripe subscription update
-      let stripeUpdateCalled = false;
-      const updateListener = ({ request }: { request: Request }) => {
-        if (new URL(request.url).pathname.startsWith("/v1/subscriptions/")) {
-          stripeUpdateCalled = true;
-        }
-      };
-      server.events.on("response:mocked", updateListener);
-      onTestFinished(() => {
-        server.events.removeListener("response:mocked", updateListener);
-      });
-
       const { user: adminUser, organization } =
         await setupUserWithOrgAndAddAsMember({
           role: OrganizationMembershipRole.admin,
@@ -703,9 +676,6 @@ describe(`${createUrl(":organizationSlug")} route action`, () => {
       expect(membership?.deactivatedAt?.getTime()).toBeGreaterThanOrEqual(
         snapshot.getTime(),
       );
-
-      // Verify Stripe was called to decrease seats
-      expect(stripeUpdateCalled).toEqual(true);
     });
 
     // --- Owner Success Cases ---
@@ -738,18 +708,6 @@ describe(`${createUrl(":organizationSlug")} route action`, () => {
       initialTargetRole,
       newRole,
     }) => {
-      // Add MSW event listener for Stripe subscription update - but it shouldn't be called
-      let stripeUpdateCalled = false;
-      const updateListener = ({ request }: { request: Request }) => {
-        if (new URL(request.url).pathname.startsWith("/v1/subscriptions/")) {
-          stripeUpdateCalled = true;
-        }
-      };
-      server.events.on("response:mocked", updateListener);
-      onTestFinished(() => {
-        server.events.removeListener("response:mocked", updateListener);
-      });
-
       const { user: ownerUser, organization } =
         await setupUserWithOrgAndAddAsMember({
           role: OrganizationMembershipRole.owner,
@@ -780,9 +738,6 @@ describe(`${createUrl(":organizationSlug")} route action`, () => {
         );
       expect(membership?.role).toEqual(newRole);
       expect(membership?.deactivatedAt).toBeNull();
-
-      // Verify Stripe was NOT called (since this is just a role change)
-      expect(stripeUpdateCalled).toEqual(false);
     });
 
     test.each([
@@ -790,18 +745,6 @@ describe(`${createUrl(":organizationSlug")} route action`, () => {
       OrganizationMembershipRole.admin,
       OrganizationMembershipRole.owner,
     ])("given: the user is an owner and deactivates another member with role %s, should: return 200 ok and deactivate the membership", async (initialTargetRole) => {
-      // Add MSW event listener for Stripe subscription update
-      let stripeUpdateCalled = false;
-      const updateListener = ({ request }: { request: Request }) => {
-        if (new URL(request.url).pathname.startsWith("/v1/subscriptions/")) {
-          stripeUpdateCalled = true;
-        }
-      };
-      server.events.on("response:mocked", updateListener);
-      onTestFinished(() => {
-        server.events.removeListener("response:mocked", updateListener);
-      });
-
       const { user: ownerUser, organization } =
         await setupUserWithOrgAndAddAsMember({
           role: OrganizationMembershipRole.owner,
@@ -836,9 +779,6 @@ describe(`${createUrl(":organizationSlug")} route action`, () => {
       expect(membership?.deactivatedAt?.getTime()).toBeGreaterThanOrEqual(
         snapshot.getTime(),
       );
-
-      // Verify Stripe was called to decrease seats
-      expect(stripeUpdateCalled).toEqual(true);
     });
 
     test("given: an owner on the lowest plan (low.monthly) reactivating a deactivated member, should: return 400 because the org is full", async () => {

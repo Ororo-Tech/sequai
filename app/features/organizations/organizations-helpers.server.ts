@@ -4,10 +4,7 @@ import type { RouterContextProvider } from "react-router";
 import { href } from "react-router";
 import { promiseHash } from "remix-utils/promise";
 
-import {
-  adjustSeats,
-  deactivateStripeCustomer,
-} from "../billing/stripe-helpers.server";
+import { disableOrganizationSubscriptions } from "../billing/paystack-subscription-events.server";
 import type {
   OnboardingUser,
   OrganizationWithMembershipsAndSubscriptions,
@@ -23,7 +20,7 @@ import { updateEmailInviteLinkInDatabaseById } from "./organizations-email-invit
 import {
   addMembersToOrganizationInDatabaseById,
   deleteOrganizationFromDatabaseById,
-  retrieveMemberCountAndLatestStripeSubscriptionFromDatabaseByOrganizationId,
+  retrieveMemberCountAndLatestSubscriptionFromDatabaseByOrganizationId,
   retrieveOrganizationWithSubscriptionsFromDatabaseById,
 } from "./organizations-model.server";
 import type {
@@ -131,9 +128,7 @@ export async function deleteOrganization(organizationId: Organization["id"]) {
     await retrieveOrganizationWithSubscriptionsFromDatabaseById(organizationId);
 
   if (organization) {
-    if (organization.stripeCustomerId) {
-      await deactivateStripeCustomer(organization.stripeCustomerId);
-    }
+    await disableOrganizationSubscriptions(organizationId);
 
     await removeImageFromStorage(organization.imageUrl);
 
@@ -142,8 +137,7 @@ export async function deleteOrganization(organizationId: Organization["id"]) {
 }
 
 /**
- * Accepts an invite link and adds the user to the organization. Also adjusts
- * the number of seats on the organization's subscription if it exists.
+ * Accepts an invite link and adds the user to the organization.
  *
  * @param userAccountId - The ID of the user account to add to the organization.
  * @param organizationId - The ID of the organization to add the user to.
@@ -165,15 +159,15 @@ export async function acceptInviteLink({
   userAccountId: UserAccount["id"];
 }) {
   const organization =
-    await retrieveMemberCountAndLatestStripeSubscriptionFromDatabaseByOrganizationId(
+    await retrieveMemberCountAndLatestSubscriptionFromDatabaseByOrganizationId(
       organizationId,
     );
 
   if (organization) {
-    const subscription = organization.stripeSubscriptions[0];
+    const subscription = organization.subscriptions[0];
 
     if (subscription) {
-      const maxSeats = subscription.items[0]?.price.product.maxSeats ?? 25;
+      const maxSeats = subscription.plan.maxSeats;
 
       if (organization._count.memberships >= maxSeats) {
         throw await redirectWithToast(
@@ -201,24 +195,11 @@ export async function acceptInviteLink({
       inviteLinkId,
       userId: userAccountId,
     });
-
-    if (
-      subscription &&
-      subscription.status !== "canceled" &&
-      subscription.items[0]
-    ) {
-      await adjustSeats({
-        newQuantity: organization._count.memberships + 1,
-        subscriptionId: subscription.stripeId,
-        subscriptionItemId: subscription.items[0].stripeId,
-      });
-    }
   }
 }
 
 /**
- * Accepts an email invite and adds the user to the organization. Also adjusts
- * the number of seats on the organization's subscription if it exists.
+ * Accepts an email invite and adds the user to the organization.
  *
  * @param userAccountId - The ID of the user account to add to the organization.
  * @param organizationId - The ID of the organization to add the user to.
@@ -244,15 +225,15 @@ export async function acceptEmailInvite({
   userAccountId: UserAccount["id"];
 }) {
   const organization =
-    await retrieveMemberCountAndLatestStripeSubscriptionFromDatabaseByOrganizationId(
+    await retrieveMemberCountAndLatestSubscriptionFromDatabaseByOrganizationId(
       organizationId,
     );
 
   if (organization) {
-    const subscription = organization.stripeSubscriptions[0];
+    const subscription = organization.subscriptions[0];
 
     if (subscription) {
-      const maxSeats = subscription.items[0]?.price.product.maxSeats ?? 25;
+      const maxSeats = subscription.plan.maxSeats;
 
       if (organization._count.memberships >= maxSeats) {
         throw await redirectWithToast(
@@ -280,18 +261,6 @@ export async function acceptEmailInvite({
       emailInviteLink: { deactivatedAt },
       id: emailInviteId,
     });
-
-    if (
-      subscription &&
-      subscription.status !== "canceled" &&
-      subscription.items[0]
-    ) {
-      await adjustSeats({
-        newQuantity: organization._count.memberships + 1,
-        subscriptionId: subscription.stripeId,
-        subscriptionItemId: subscription.items[0].stripeId,
-      });
-    }
   }
 }
 
@@ -304,14 +273,12 @@ export async function acceptEmailInvite({
 export const getOrganizationIsFull = (
   organization: OrganizationWithMembershipsAndSubscriptions,
 ) => {
-  const currentSubscription = organization.stripeSubscriptions[0];
+  const currentSubscription = organization.subscriptions[0];
   const currentSubscriptionIsActive =
     !!currentSubscription &&
-    !["canceled", "past_due"].includes(currentSubscription.status);
+    !["cancelled", "attention"].includes(currentSubscription.status);
   const maxSeats =
-    (currentSubscriptionIsActive &&
-      currentSubscription.items[0]?.price.product.maxSeats) ||
-    25;
+    (currentSubscriptionIsActive && currentSubscription.plan.maxSeats) || 25;
   return organization._count.memberships >= maxSeats;
 };
 

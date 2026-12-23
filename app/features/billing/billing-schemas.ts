@@ -2,12 +2,11 @@ import { z } from "zod";
 
 import {
   CANCEL_SUBSCRIPTION_INTENT,
-  KEEP_CURRENT_SUBSCRIPTION_INTENT,
+  MANAGE_PAYMENT_METHOD_INTENT,
   OPEN_CHECKOUT_SESSION_INTENT,
   RESUME_SUBSCRIPTION_INTENT,
   SWITCH_SUBSCRIPTION_INTENT,
   UPDATE_BILLING_EMAIL_INTENT,
-  VIEW_INVOICES_INTENT,
 } from "./billing-constants";
 
 z.config({ jitless: true });
@@ -19,10 +18,6 @@ export const cancelSubscriptionSchema = z.object({
 export const openCustomerCheckoutSessionSchema = z.object({
   intent: z.literal(OPEN_CHECKOUT_SESSION_INTENT),
   lookupKey: z.string(),
-});
-
-export const keepCurrentSubscriptionSchema = z.object({
-  intent: z.literal(KEEP_CURRENT_SUBSCRIPTION_INTENT),
 });
 
 export const resumeSubscriptionSchema = z.object({
@@ -46,8 +41,8 @@ export const updateBillingEmailSchema = z.object({
   intent: z.literal(UPDATE_BILLING_EMAIL_INTENT),
 });
 
-export const viewInvoicesSchema = z.object({
-  intent: z.literal(VIEW_INVOICES_INTENT),
+export const managePaymentMethodSchema = z.object({
+  intent: z.literal(MANAGE_PAYMENT_METHOD_INTENT),
 });
 
 export type UpdateBillingEmailSchema = z.infer<typeof updateBillingEmailSchema>;
