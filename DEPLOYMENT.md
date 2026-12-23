@@ -41,8 +41,8 @@ with `docker network create web` (`npm run db:up` doesn't need it).
      (keep `http://localhost:3001/auth/callback` for local dev).
 4. **Paystack** (Settings → API Keys & Webhooks): set the webhook URL to
    `https://sequai.app/api/v1/paystack/webhooks`. It receives sale
-   payments and subscription events. (The old path `.../webhooks/checkout`
-   still works.) Then, once, create the subscription plans with the live key,
+   payments and subscription events.
+   Then, once, create the subscription plans with the live key,
    from the server, after the first deploy:
    `docker compose run --rm -e PAYSTACK_SECRET_KEY="$(grep '^PAYSTACK_SECRET_KEY=' .env | cut -d= -f2-)" migrate npm run billing:sync-plans`.
 
