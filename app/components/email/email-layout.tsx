@@ -16,7 +16,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { createContext, useContext } from "react";
 
 /** The app's primary colour, as hex for email clients. */
-export const EMAIL_PRIMARY = "#153F32";
+export const EMAIL_PRIMARY = "#0F6B4B";
 
 /**
  * The app's logo, served by the app itself so a domain change only needs a new
@@ -28,12 +28,12 @@ function appLogoUrl() {
 }
 
 const colors = {
-  border: "#DDE9DF",
+  border: "#E1E5EA",
   faint: "#a1a1aa",
-  muted: "#55645C",
-  page: "#F5F6EF",
-  subtle: "#5E6D65",
-  text: "#26332D",
+  muted: "#52606D",
+  page: "#F6F7F9",
+  subtle: "#616E7C",
+  text: "#1F2933",
 };
 
 const fontFamily =
