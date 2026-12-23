@@ -23,7 +23,7 @@ test.describe("pricing page", () => {
     // Check description text
     await expect(
       page.getByText(
-        /obviously this template is free\. but this is what your pricing could look like\./i,
+        /start free\. upgrade when you need more documents, more people or the assistant\./i,
       ),
     ).toBeVisible();
   });
@@ -56,7 +56,7 @@ test.describe("pricing page", () => {
 
     // Check save annually message appears only on monthly tab
     const saveAnnuallyText = page.getByText(
-      /save up to 20% on the annual plan/i,
+      /pay for 10 months and get 12 on the annual plan/i,
     );
     await expect(saveAnnuallyText).toBeVisible();
 

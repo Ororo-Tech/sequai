@@ -72,7 +72,7 @@ describe("CreateSubscriptionModalContent component", () => {
 
     // should show the annual savings message
     expect(
-      screen.getByText("Save up to 20% on the annual plan."),
+      screen.getByText("Pay for 10 months and get 12 on the annual plan."),
     ).toBeInTheDocument();
 
     // should render two "Subscribe Now" buttons for monthly plans

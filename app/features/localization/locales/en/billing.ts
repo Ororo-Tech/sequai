@@ -234,11 +234,12 @@ export default {
     },
     price: "{{price}} <1>/month</1>",
     priceAnnual: "{{price}} <1>/year</1>",
-    saveAnnually: "Save up to 20% on the annual plan.",
+    saveAnnually: "Pay for 10 months and get 12 on the annual plan.",
+    twoMonthsFree: "2 months free",
   },
   pricingPage: {
     pageDescription:
-      "Obviously Sequai is free. But this is what your pricing could look like.",
+      "Start free. Upgrade when you need more documents, more people or the assistant.",
     pageTitle: "Pricing",
     pricingHeading: "Choose your plan",
   },

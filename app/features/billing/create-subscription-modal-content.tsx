@@ -287,7 +287,7 @@ export function CreateSubscriptionModalContent({
                         }}
                       />
 
-                      <OfferBadge>-15%</OfferBadge>
+                      <OfferBadge>{t("twoMonthsFree")}</OfferBadge>
                     </TierCardPrice>
 
                     <TierCardDescription>
@@ -343,7 +343,7 @@ export function CreateSubscriptionModalContent({
                         }}
                       />
 
-                      <OfferBadge>-20%</OfferBadge>
+                      <OfferBadge>{t("twoMonthsFree")}</OfferBadge>
                     </TierCardPrice>
 
                     <TierCardDescription>

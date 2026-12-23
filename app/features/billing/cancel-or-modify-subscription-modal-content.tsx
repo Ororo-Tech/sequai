@@ -283,7 +283,7 @@ export function CancelOrModifySubscriptionModalContent({
                           }}
                         />
 
-                        <OfferBadge>-15%</OfferBadge>
+                        <OfferBadge>{t("twoMonthsFree")}</OfferBadge>
                       </TierCardPrice>
 
                       <TierCardDescription>
@@ -341,7 +341,7 @@ export function CancelOrModifySubscriptionModalContent({
                           }}
                         />
 
-                        <OfferBadge>-20%</OfferBadge>
+                        <OfferBadge>{t("twoMonthsFree")}</OfferBadge>
                       </TierCardPrice>
 
                       <TierCardDescription>

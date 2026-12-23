@@ -227,7 +227,7 @@ test.describe("billing page", () => {
       '[data-slot=card]:has([data-slot=card-title]:has-text("Team"))',
     );
     await expect(startupAnnual.getByText(/₦100,000\s*\/year/i)).toBeVisible();
-    await expect(startupAnnual.getByText(/-15%/i)).toBeVisible();
+    await expect(startupAnnual.getByText(/2 months free/i)).toBeVisible();
     await expect(
       startupAnnual.getByRole("button", { name: /subscribe now/i }),
     ).toHaveAttribute("value", "annual_startup_planv2");
@@ -237,7 +237,7 @@ test.describe("billing page", () => {
       '[data-slot=card]:has([data-slot=card-title]:has-text("Company"))',
     );
     await expect(businessAnnual.getByText(/₦250,000\s*\/year/i)).toBeVisible();
-    await expect(businessAnnual.getByText(/-20%/i)).toBeVisible();
+    await expect(businessAnnual.getByText(/2 months free/i)).toBeVisible();
     await expect(
       businessAnnual.getByRole("button", { name: /subscribe now/i }),
     ).toHaveAttribute("value", "annual_business_planv2");
@@ -265,7 +265,7 @@ test.describe("billing page", () => {
       '[data-slot=card]:has([data-slot=card-title]:has-text("Team"))',
     );
     await expect(startupMonthly.getByText(/₦10,000\s*\/month/i)).toBeVisible();
-    await expect(startupMonthly.getByText(/-15%/i)).toHaveCount(0);
+    await expect(startupMonthly.getByText(/2 months free/i)).toHaveCount(0);
     await expect(
       startupMonthly.getByRole("button", { name: /subscribe now/i }),
     ).toHaveAttribute("value", "monthly_startup_planv2");
@@ -275,7 +275,7 @@ test.describe("billing page", () => {
       '[data-slot=card]:has([data-slot=card-title]:has-text("Company"))',
     );
     await expect(businessMonthly.getByText(/₦25,000\s*\/month/i)).toBeVisible();
-    await expect(businessMonthly.getByText(/-20%/i)).toHaveCount(0);
+    await expect(businessMonthly.getByText(/2 months free/i)).toHaveCount(0);
     await expect(
       businessMonthly.getByRole("button", { name: /subscribe now/i }),
     ).toHaveAttribute("value", "monthly_business_planv2");
@@ -587,7 +587,7 @@ test.describe("billing page", () => {
       planModal.getByRole("tab", { name: /monthly/i }),
     ).toHaveAttribute("aria-selected", "true");
     await expect(
-      planModal.getByText(/save up to 20% on the annual plan\./i),
+      planModal.getByText(/pay for 10 months and get 12 on the annual plan\./i),
     ).toBeVisible();
 
     // Monthly panel:

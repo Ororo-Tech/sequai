@@ -55,14 +55,14 @@ describe("CancelOrModifySubscriptionModalContent component", () => {
 
     // Verify save monthly message appears only on annual tab
     const saveMonthlyText = screen.getByText(
-      /save up to 20% on the annual plan/i,
+      /pay for 10 months and get 12 on the annual plan/i,
     );
     expect(saveMonthlyText).toBeInTheDocument();
 
     // Switch back to annual and verify message appears
     await user.click(screen.getByRole("tab", { name: /annual/i }));
     expect(
-      screen.queryByText(/save 20% on the annual plan/i),
+      screen.queryByText(/pay for 10 months and get 12 on the annual plan/i),
     ).not.toBeInTheDocument();
   });
 

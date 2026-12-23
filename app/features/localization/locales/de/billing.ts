@@ -251,11 +251,12 @@ export default {
     },
     price: "{{price}} <1>/Monat</1>",
     priceAnnual: "{{price}} <1>/Jahr</1>",
-    saveAnnually: "Spare bis zu 20% mit dem Jahresplan.",
+    saveAnnually: "Zahle 10 Monate und erhalte 12 mit dem Jahresplan.",
+    twoMonthsFree: "2 Monate gratis",
   },
   pricingPage: {
     pageDescription:
-      "Natürlich ist Sequai kostenlos. Aber so könnte deine Preisgestaltung aussehen.",
+      "Starte kostenlos. Wechsle, wenn du mehr Dokumente, mehr Personen oder den Assistenten brauchst.",
     pageTitle: "Preise",
     pricingHeading: "Wähle deinen Plan",
   },
