@@ -98,7 +98,7 @@ describe("CreateSubscriptionModalContent component", () => {
     );
   });
 
-  test("given: 2 seats in use (low limit = 1), should: disable Hobby and show warning", () => {
+  test("given: 2 seats in use (low limit = 1), should: disable Solo and show warning", () => {
     const props = createProps({
       currentSeats: 2,
       planLimits: { high: 25, low: 1, mid: 10 },
@@ -117,21 +117,21 @@ describe("CreateSubscriptionModalContent component", () => {
     });
     expect(subscribeButtons).toHaveLength(3);
 
-    // Hobby (low) button
+    // Solo (low) button
     expect(subscribeButtons[0]).toHaveAttribute(
       "value",
       priceLookupKeysByTierAndInterval.low.annual,
     );
     expect(subscribeButtons[0]).toBeDisabled();
 
-    // Startup (mid) button
+    // Team (mid) button
     expect(subscribeButtons[1]).toHaveAttribute(
       "value",
       priceLookupKeysByTierAndInterval.mid.annual,
     );
     expect(subscribeButtons[1]).toBeEnabled();
 
-    // Business (high) button
+    // Company (high) button
     expect(subscribeButtons[2]).toHaveAttribute(
       "value",
       priceLookupKeysByTierAndInterval.high.annual,
@@ -147,12 +147,12 @@ describe("CreateSubscriptionModalContent component", () => {
     // description
     expect(
       within(alert).getByText(
-        /you currently have 2 users, and the hobby plan only supports 1 user\. please choose a plan that supports at least 2 seats\./i,
+        /you currently have 2 users, and the solo plan only supports 1 user\. please choose a plan that supports at least 2 seats\./i,
       ),
     ).toBeVisible();
   });
 
-  test("given: 12 seats in use (low=1, mid=10), should: disable Hobby & Startup and show combined warning", () => {
+  test("given: 12 seats in use (low=1, mid=10), should: disable Solo & Team and show combined warning", () => {
     const props = createProps({
       currentSeats: 12,
       planLimits: { high: 25, low: 1, mid: 10 },
@@ -171,10 +171,10 @@ describe("CreateSubscriptionModalContent component", () => {
     });
     expect(subscribeButtons).toHaveLength(3);
 
-    // Hobby & Startup should be disabled
+    // Solo & Team should be disabled
     expect(subscribeButtons[0]).toBeDisabled();
     expect(subscribeButtons[1]).toBeDisabled();
-    // Business remains enabled
+    // Company remains enabled
     expect(subscribeButtons[2]).toBeEnabled();
 
     // warning alert mentions both plans
@@ -184,7 +184,7 @@ describe("CreateSubscriptionModalContent component", () => {
     ).toBeVisible();
     expect(
       within(alert).getByText(
-        /you currently have 12 users, and the hobby plan only supports 1 user while the startup plan only supports 10 users\. please choose a plan that supports at least 12 seats\./i,
+        /you currently have 12 users, and the solo plan only supports 1 user while the team plan only supports 10 users\. please choose a plan that supports at least 12 seats\./i,
       ),
     ).toBeVisible();
   });

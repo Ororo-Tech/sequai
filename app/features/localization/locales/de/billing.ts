@@ -105,7 +105,7 @@ export default {
     activeTrial: {
       button: "Zahlungsinformationen hinzufügen",
       description: "Testphase endet am {{date}}.",
-      title: "Business Plan (Testphase)",
+      title: "Company Plan (Testphase)",
     },
     billingModal: {
       description: "Wähle einen Plan, der zu deinen Bedürfnissen passt.",
@@ -123,7 +123,7 @@ export default {
     trialEnded: {
       button: "Abonnement fortsetzen",
       description: "Testphase endete am {{date}}.",
-      title: "Business Plan (Testphase)",
+      title: "Company Plan (Testphase)",
     },
   },
   billingSuccessPage: {
@@ -208,42 +208,41 @@ export default {
         description:
           "Für große Organisationen, die maßgeschneiderte Lösungen benötigen.",
         features: [
-          "Individuelle Integrationen",
-          "Unbegrenzte Mitglieder",
-          "Dedizierter Support",
+          "Mehr als 25 Mitglieder",
+          "Individuelle Bedingungen, mit unserem Team vereinbart",
         ],
-        featuresTitle: "Alle Business-Funktionen plus:",
+        featuresTitle: "Alle Company-Funktionen plus:",
         title: "Enterprise",
       },
       high: {
         cta: "14 Tage kostenlos testen",
-        description: "Für Profis und Unternehmen, die wachsen möchten.",
-        features: ["SSO", "Bis zu 25 Mitglieder", "Prioritäts-Support"],
-        featuresTitle: "Alles in Startup plus:",
-        title: "Business",
+        description:
+          "Für Unternehmen, in denen mehrere Personen den Verkauf übernehmen.",
+        features: ["Bis zu 25 Mitglieder"],
+        featuresTitle: "Alles in Team plus:",
+        title: "Company",
       },
       low: {
         cta: "Jetzt starten",
-        description: "Für Hobbyisten und Anfänger, die lernen und erkunden.",
+        description: "Für Ein-Personen-Unternehmen, die allein verkaufen.",
         features: [
-          "Unbegrenzte öffentliche Projekte",
-          "Community-Support",
+          "Buchungsformulare und Verkaufsräume",
+          "Angebote, Rechnungen und Quittungen mit deinem Briefkopf",
+          "Workflows für jeden Verkauf",
+          "Assistent, der Dokumente entwirft",
+          "Kunden zahlen über Paystack",
           "1 Mitglied",
         ],
-        featuresTitle: "Funktionen:",
-        title: "Hobby",
+        featuresTitle: "Alles, was du zum Verkaufen brauchst:",
+        title: "Solo",
       },
       mid: {
         cta: "14 Tage kostenlos testen",
         description:
-          "Perfekt für Startups mit kleinen Teams, die skalieren müssen.",
-        features: [
-          "Unbegrenzte private Projekte",
-          "Branding entfernen",
-          "Bis zu 5 Mitglieder",
-        ],
-        featuresTitle: "Alles in Hobby plus:",
-        title: "Startup",
+          "Für ein kleines Team, das Verkäufe und Dokumente gemeinsam nutzt.",
+        features: ["Bis zu 5 Mitglieder"],
+        featuresTitle: "Alles in Solo plus:",
+        title: "Team",
       },
     },
     price: "{{price}} <1>/Monat</1>",

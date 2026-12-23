@@ -97,7 +97,22 @@ export default function PricingRoute({ loaderData }: Route.ComponentProps) {
                   <TierCardHeader>
                     <TierCardTitle>{t("plans.low.title")}</TierCardTitle>
 
-                    <TierCardPrice>{t("free")}</TierCardPrice>
+                    <TierCardPrice>
+                      <Trans
+                        components={{
+                          1: (
+                            <span className="text-muted-foreground text-sm font-normal" />
+                          ),
+                        }}
+                        i18nKey="pricing.price"
+                        ns="billing"
+                        values={{
+                          price: priceLabel(
+                            priceLookupKeysByTierAndInterval.low.monthly,
+                          ),
+                        }}
+                      />
+                    </TierCardPrice>
 
                     <TierCardDescription>
                       {t("plans.low.description")}
@@ -231,7 +246,22 @@ export default function PricingRoute({ loaderData }: Route.ComponentProps) {
                   <TierCardHeader>
                     <TierCardTitle>{t("plans.low.title")}</TierCardTitle>
 
-                    <TierCardPrice>{t("free")}</TierCardPrice>
+                    <TierCardPrice>
+                      <Trans
+                        components={{
+                          1: (
+                            <span className="text-muted-foreground text-sm font-normal" />
+                          ),
+                        }}
+                        i18nKey="pricing.priceAnnual"
+                        ns="billing"
+                        values={{
+                          price: priceLabel(
+                            priceLookupKeysByTierAndInterval.low.annual,
+                          ),
+                        }}
+                      />
+                    </TierCardPrice>
 
                     <TierCardDescription>
                       {t("plans.low.description")}

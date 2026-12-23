@@ -129,7 +129,7 @@ describe("BillingPage component", () => {
 
     // Tier name and rate
     expect(screen.getByText(/current plan/i)).toBeInTheDocument();
-    expect(screen.getByText(/^startup$/i)).toBeInTheDocument();
+    expect(screen.getByText(/^team$/i)).toBeInTheDocument();
     expect(screen.getByText(/₦10/i)).toBeInTheDocument();
     expect(screen.getByText(/billed monthly/i)).toBeInTheDocument();
     // One button for mobile and one for desktop. In a real browser, one of

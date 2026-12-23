@@ -144,9 +144,7 @@ test.describe("billing page", () => {
 
     // Sidebar CTA card
     const sidebarNav = page.getByRole("navigation", { name: /sidebar/i });
-    await expect(
-      sidebarNav.getByText(/business plan \(trial\)/i),
-    ).toBeVisible();
+    await expect(sidebarNav.getByText(/company plan \(trial\)/i)).toBeVisible();
     await expect(sidebarNav.getByText(/trial ends on/i)).toBeVisible();
     await expect(
       sidebarNav.getByRole("button", { name: /add payment information/i }),
@@ -169,9 +167,9 @@ test.describe("billing page", () => {
 
     // Current Plan → Business
     await expect(dl.locator("dt", { hasText: /current plan/i })).toBeVisible();
-    await expect(dl.locator("dd", { hasText: /business/i })).toBeVisible();
+    await expect(dl.locator("dd", { hasText: /company/i })).toBeVisible();
     await expect(
-      dl.locator("dd", { hasText: /₦30,000 billed monthly/i }),
+      dl.locator("dd", { hasText: /₦25,000 billed monthly/i }),
     ).toBeVisible();
 
     // Users → 1 / 25
@@ -226,7 +224,7 @@ test.describe("billing page", () => {
 
     // Hobby card
     const hobbyAnnual = activePanel().locator(
-      '[data-slot=card]:has([data-slot=card-title]:has-text("Hobby"))',
+      '[data-slot=card]:has([data-slot=card-title]:has-text("Solo"))',
     );
     await expect(hobbyAnnual.getByText(/₦50,000\s*\/year/i)).toBeVisible();
     await expect(hobbyAnnual.getByText(/-10%/i)).toBeVisible();
@@ -236,9 +234,9 @@ test.describe("billing page", () => {
 
     // Startup card
     const startupAnnual = activePanel().locator(
-      '[data-slot=card]:has([data-slot=card-title]:has-text("Startup"))',
+      '[data-slot=card]:has([data-slot=card-title]:has-text("Team"))',
     );
-    await expect(startupAnnual.getByText(/₦150,000\s*\/year/i)).toBeVisible();
+    await expect(startupAnnual.getByText(/₦100,000\s*\/year/i)).toBeVisible();
     await expect(startupAnnual.getByText(/-15%/i)).toBeVisible();
     await expect(
       startupAnnual.getByRole("button", { name: /subscribe now/i }),
@@ -246,9 +244,9 @@ test.describe("billing page", () => {
 
     // Business card
     const businessAnnual = activePanel().locator(
-      '[data-slot=card]:has([data-slot=card-title]:has-text("Business"))',
+      '[data-slot=card]:has([data-slot=card-title]:has-text("Company"))',
     );
-    await expect(businessAnnual.getByText(/₦300,000\s*\/year/i)).toBeVisible();
+    await expect(businessAnnual.getByText(/₦250,000\s*\/year/i)).toBeVisible();
     await expect(businessAnnual.getByText(/-20%/i)).toBeVisible();
     await expect(
       businessAnnual.getByRole("button", { name: /subscribe now/i }),
@@ -274,7 +272,7 @@ test.describe("billing page", () => {
 
     // Hobby @ ₦5,000
     const hobbyMonthly = monthly.locator(
-      '[data-slot=card]:has([data-slot=card-title]:has-text("Hobby"))',
+      '[data-slot=card]:has([data-slot=card-title]:has-text("Solo"))',
     );
     await expect(hobbyMonthly.getByText(/₦5,000\s*\/month/i)).toBeVisible();
     await expect(hobbyMonthly.getByText(/-10%/i)).toHaveCount(0);
@@ -282,21 +280,21 @@ test.describe("billing page", () => {
       hobbyMonthly.getByRole("button", { name: /subscribe now/i }),
     ).toHaveAttribute("value", "monthly_hobby_planv2");
 
-    // Startup @ ₦15,000
+    // Startup @ ₦10,000
     const startupMonthly = monthly.locator(
-      '[data-slot=card]:has([data-slot=card-title]:has-text("Startup"))',
+      '[data-slot=card]:has([data-slot=card-title]:has-text("Team"))',
     );
-    await expect(startupMonthly.getByText(/₦15,000\s*\/month/i)).toBeVisible();
+    await expect(startupMonthly.getByText(/₦10,000\s*\/month/i)).toBeVisible();
     await expect(startupMonthly.getByText(/-15%/i)).toHaveCount(0);
     await expect(
       startupMonthly.getByRole("button", { name: /subscribe now/i }),
     ).toHaveAttribute("value", "monthly_startup_planv2");
 
-    // Business @ ₦30,000
+    // Business @ ₦25,000
     const businessMonthly = monthly.locator(
-      '[data-slot=card]:has([data-slot=card-title]:has-text("Business"))',
+      '[data-slot=card]:has([data-slot=card-title]:has-text("Company"))',
     );
-    await expect(businessMonthly.getByText(/₦30,000\s*\/month/i)).toBeVisible();
+    await expect(businessMonthly.getByText(/₦25,000\s*\/month/i)).toBeVisible();
     await expect(businessMonthly.getByText(/-20%/i)).toHaveCount(0);
     await expect(
       businessMonthly.getByRole("button", { name: /subscribe now/i }),
@@ -398,7 +396,7 @@ test.describe("billing page", () => {
     // --- ANNUAL (default) ---
     // Hobby (1 seat) should be disabled when you have 2 users
     const hobbyAnnual = activePanel().locator(
-      '[data-slot=card]:has([data-slot=card-title]:has-text("Hobby"))',
+      '[data-slot=card]:has([data-slot=card-title]:has-text("Solo"))',
     );
     await expect(
       hobbyAnnual.getByRole("button", { name: /subscribe now/i }),
@@ -410,7 +408,7 @@ test.describe("billing page", () => {
     ).toBeVisible();
     await expect(
       modal.getByText(
-        /you currently have 2 users, and the hobby plan only supports 1 user\./i,
+        /you currently have 2 users, and the solo plan only supports 1 user\./i,
       ),
     ).toBeVisible();
     await expect(
@@ -419,14 +417,14 @@ test.describe("billing page", () => {
 
     // Startup (10 seats) and Business (25 seats) remain enabled
     const startupAnnual = activePanel().locator(
-      '[data-slot=card]:has([data-slot=card-title]:has-text("Startup"))',
+      '[data-slot=card]:has([data-slot=card-title]:has-text("Team"))',
     );
     await expect(
       startupAnnual.getByRole("button", { name: /subscribe now/i }),
     ).toBeEnabled();
 
     const businessAnnual = activePanel().locator(
-      '[data-slot=card]:has([data-slot=card-title]:has-text("Business"))',
+      '[data-slot=card]:has([data-slot=card-title]:has-text("Company"))',
     );
     await expect(
       businessAnnual.getByRole("button", { name: /subscribe now/i }),
@@ -443,7 +441,7 @@ test.describe("billing page", () => {
 
     // Hobby monthly still disabled
     const hobbyMonthly = monthlyPanel.locator(
-      '[data-slot=card]:has([data-slot=card-title]:has-text("Hobby"))',
+      '[data-slot=card]:has([data-slot=card-title]:has-text("Solo"))',
     );
     await expect(
       hobbyMonthly.getByRole("button", { name: /subscribe now/i }),

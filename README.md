@@ -104,9 +104,9 @@ This command will:
 4. Start the development server with mocks enabled
 
 You can then log in with any of the demo accounts:
-- `hobby@example.com` - Hobby Plan (1 seat, monthly)
-- `startup@example.com` - Startup Plan (5 seats, annual)  
-- `business@example.com` - Business Plan (25 seats, monthly)
+- `solo@example.com` - Solo Plan (1 seat, monthly)
+- `team@example.com` - Team Plan (5 seats, annual)  
+- `company@example.com` - Company Plan (25 seats, monthly)
 
 For more details on working with mocks, see ["Local Development with Mocks"](#local-development-with-mocks).
 
@@ -270,7 +270,7 @@ for their Sequai subscription.
 
 #### Subscription behaviour
 
-- Plans are a flat price per tier (Hobby, Startup, Business) with a monthly and
+- Plans are a flat price per tier (Solo, Team, Company) with a monthly and
   an annual interval and a seat cap. There is no per-seat billing.
 - A new subscription starts from a Paystack checkout. The webhook
   (`subscription.create`) links it to the organization that started it.
@@ -441,9 +441,9 @@ Auth0, Cloudinary, Resend), you can use the mock mode. This uses
    npm run prisma:seed
    ```
    This creates three demo organizations with subscriptions:
-   - `hobby@example.com` - Hobby Plan (1 seat, monthly)
-   - `startup@example.com` - Startup Plan (5 seats, annual)
-   - `business@example.com` - Business Plan (25 seats, monthly)
+   - `solo@example.com` - Solo Plan (1 seat, monthly)
+   - `team@example.com` - Team Plan (5 seats, annual)
+   - `company@example.com` - Company Plan (25 seats, monthly)
 
    Each organization also has 2-4 random team members added.
 

@@ -35,7 +35,7 @@ describe("BillingSidebarCard component", () => {
     render(<RouterStub initialEntries={[path]} />);
 
     // Title and date
-    expect(screen.getByText(/business plan \(trial\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/company plan \(trial\)/i)).toBeInTheDocument();
     expect(
       screen.getByText(
         new RegExp(formatDate(props.trialEndDate, "MMMM dd, yyyy"), "i"),
@@ -62,7 +62,7 @@ describe("BillingSidebarCard component", () => {
     render(<RouterStub initialEntries={[path]} />);
 
     // Title and date
-    expect(screen.getByText(/business plan \(trial\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/company plan \(trial\)/i)).toBeInTheDocument();
     expect(
       screen.getByText(
         new RegExp(formatDate(props.trialEndDate, "MMMM dd, yyyy"), "i"),

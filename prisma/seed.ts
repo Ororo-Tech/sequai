@@ -28,32 +28,32 @@ async function seed() {
   const demoOrgs = [
     {
       lookupKey: priceLookupKeysByTierAndInterval.low.monthly,
-      organization: createPopulatedOrganization({ name: "Hobby Corp" }),
+      organization: createPopulatedOrganization({ name: "Solo Shop" }),
       seats: 1,
-      tier: "Hobby",
+      tier: "Solo",
       user: createPopulatedUserAccount({
-        email: "hobby@example.com",
-        name: "Hobby User",
+        email: "solo@example.com",
+        name: "Solo User",
       }),
     },
     {
       lookupKey: priceLookupKeysByTierAndInterval.mid.annual,
-      organization: createPopulatedOrganization({ name: "Startup Inc" }),
+      organization: createPopulatedOrganization({ name: "Team Co" }),
       seats: 5,
-      tier: "Startup",
+      tier: "Team",
       user: createPopulatedUserAccount({
-        email: "startup@example.com",
-        name: "Startup User",
+        email: "team@example.com",
+        name: "Team User",
       }),
     },
     {
       lookupKey: priceLookupKeysByTierAndInterval.high.monthly,
-      organization: createPopulatedOrganization({ name: "Business LLC" }),
+      organization: createPopulatedOrganization({ name: "Company Ltd" }),
       seats: 25,
-      tier: "Business",
+      tier: "Company",
       user: createPopulatedUserAccount({
-        email: "business@example.com",
-        name: "Business User",
+        email: "company@example.com",
+        name: "Company User",
       }),
     },
     {
@@ -128,9 +128,9 @@ async function seed() {
   console.timeEnd("🌱 Database has been seeded");
 
   console.log("\n📝 Demo accounts:");
-  console.log("  • hobby@example.com     (Hobby Plan, 1 seat, monthly)");
-  console.log("  • startup@example.com   (Startup Plan, 5 seats, annual)");
-  console.log("  • business@example.com  (Business Plan, 25 seats, monthly)");
+  console.log("  • solo@example.com     (Solo Plan, 1 seat, monthly)");
+  console.log("  • team@example.com   (Team Plan, 5 seats, annual)");
+  console.log("  • company@example.com  (Company Plan, 25 seats, monthly)");
   console.log(
     "\n💡 Use these emails to log in with an emailed code when running with mocks (see app/tests/mocks/fixtures/email).",
   );

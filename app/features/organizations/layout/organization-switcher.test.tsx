@@ -46,7 +46,7 @@ describe("OrganizationSwitcher Component", () => {
 
     // Verify current organization is displayed.
     expect(screen.getByText(currentOrganization.name)).toBeInTheDocument();
-    expect(screen.getByText(/hobby/i)).toBeInTheDocument();
+    expect(screen.getByText(/solo/i)).toBeInTheDocument();
   });
 
   test("given: organizations data, should: handle dropdown menu interactions", async () => {

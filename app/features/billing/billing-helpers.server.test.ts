@@ -265,11 +265,11 @@ describe("getCreateSubscriptionModalProps()", () => {
             currency: "NGN",
           },
           [priceLookupKeysByTierAndInterval.mid.monthly]: {
-            amount: 15_000,
+            amount: 10_000,
             currency: "NGN",
           },
           [priceLookupKeysByTierAndInterval.high.monthly]: {
-            amount: 30_000,
+            amount: 25_000,
             currency: "NGN",
           },
         },
