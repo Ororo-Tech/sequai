@@ -594,20 +594,27 @@ describe("/organizations/:organizationSlug route action", () => {
       const { user, organization } = await setupUserWithTrialOrgAndAddAsMember({
         role,
       });
-      const otherUser = createPopulatedUserAccount();
-      await saveUserAccountToDatabase(otherUser);
+      // The Team plan allows 5 members; fill the organization past that.
+      const otherUsers = Array.from({ length: 5 }, () =>
+        createPopulatedUserAccount(),
+      );
+      for (const otherUser of otherUsers) {
+        await saveUserAccountToDatabase(otherUser);
+      }
       await addMembersToOrganizationInDatabaseById({
         id: organization.id,
-        members: [otherUser.id],
+        members: otherUsers.map(({ id }) => id),
       });
       onTestFinished(async () => {
-        await deleteUserAccountFromDatabaseById(otherUser.id);
+        for (const otherUser of otherUsers) {
+          await deleteUserAccountFromDatabaseById(otherUser.id);
+        }
       });
 
       const actual = (await sendAuthenticatedRequest({
         formData: toFormData({
           intent,
-          lookupKey: priceLookupKeysByTierAndInterval.low.monthly,
+          lookupKey: priceLookupKeysByTierAndInterval.mid.monthly,
         }),
         organizationSlug: organization.slug,
         user,

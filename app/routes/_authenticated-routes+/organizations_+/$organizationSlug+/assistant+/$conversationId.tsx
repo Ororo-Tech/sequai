@@ -1,5 +1,5 @@
 import { useCallback } from "react";
-import { data, href, useRevalidator } from "react-router";
+import { data, href, redirect, useRevalidator } from "react-router";
 
 import type { Route } from "./+types/$conversationId";
 import {
@@ -7,6 +7,7 @@ import {
   retrieveConversation,
 } from "~/features/assistant/assistant-conversations.server";
 import { AssistantWorkspace } from "~/features/assistant/components/assistant-workspace";
+import { retrieveEntitlementsByOrganizationId } from "~/features/billing/billing-entitlements.server";
 import { getInstance } from "~/features/localization/i18next-middleware.server";
 import { organizationMembershipContext } from "~/features/organizations/organizations-middleware.server";
 import { getPageTitle } from "~/utils/get-page-title.server";
@@ -16,6 +17,15 @@ export async function loader({ params, context }: Route.LoaderArgs) {
   const { organization, user, headers } = context.get(
     organizationMembershipContext,
   );
+  if (
+    !(await retrieveEntitlementsByOrganizationId(organization.id)).assistant
+  ) {
+    throw redirect(
+      href("/organizations/:organizationSlug/assistant", {
+        organizationSlug: params.organizationSlug,
+      }),
+    );
+  }
   const owner = { organizationId: organization.id, userId: user.id };
   const conversation = await retrieveConversation({
     ...owner,

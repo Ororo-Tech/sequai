@@ -31,7 +31,7 @@ const createProps: Factory<OrganizationSwitcherProps> = ({
 
 describe("OrganizationSwitcher Component", () => {
   test("given: organizations data, should: render current organization in the button", () => {
-    const currentOrganization = createOrganization({ tier: "low" });
+    const currentOrganization = createOrganization({ tier: "free" });
     const props = createProps({ currentOrganization });
     const path = "/test";
     const RouterStub = createRoutesStub([
@@ -46,7 +46,7 @@ describe("OrganizationSwitcher Component", () => {
 
     // Verify current organization is displayed.
     expect(screen.getByText(currentOrganization.name)).toBeInTheDocument();
-    expect(screen.getByText(/solo/i)).toBeInTheDocument();
+    expect(screen.getByText(/free/i)).toBeInTheDocument();
   });
 
   test("given: organizations data, should: handle dropdown menu interactions", async () => {

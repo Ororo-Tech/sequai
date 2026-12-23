@@ -1,4 +1,6 @@
 import type { OrganizationWithMembershipsAndSubscriptions } from "../onboarding/onboarding-helpers.server";
+import type { Tier } from "./billing-constants";
+import { priceLookupKeysByTierAndInterval } from "./billing-constants";
 import type { PlanPrice } from "./billing-helpers";
 import { getTierAndIntervalForLookupKey } from "./billing-helpers";
 import type { BillingPageProps } from "./billing-page";
@@ -115,14 +117,17 @@ export function getCreateSubscriptionModalProps(
   organization: OrganizationWithMembershipsAndSubscriptions,
   plans: BillingPlan[],
 ): { createSubscriptionModalProps: CreateSubscriptionModalContentProps } {
-  const [low = 0, mid = 0, high = 0] = [
-    ...new Set(plans.map(({ maxSeats }) => maxSeats)),
-  ].toSorted((a, b) => a - b);
+  const seatsOf = (tier: Tier) =>
+    plans.find(({ lookupKey }) =>
+      (
+        Object.values(priceLookupKeysByTierAndInterval[tier]) as string[]
+      ).includes(lookupKey),
+    )?.maxSeats ?? 0;
 
   return {
     createSubscriptionModalProps: {
       currentSeats: organization._count.memberships,
-      planLimits: { high, low, mid },
+      planLimits: { high: seatsOf("high"), mid: seatsOf("mid") },
       prices: planPricesFromPlans(plans),
     },
   };

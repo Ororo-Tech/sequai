@@ -122,6 +122,7 @@ export const ERROR_KEYS = {
   documentNotAwaitingAnswer: "errors.documentNotAwaitingAnswer",
   documentNotDraft: "errors.documentNotDraft",
   documentNotSent: "errors.documentNotSent",
+  documentLimitReached: "errors.documentLimitReached",
   notCurrentStep: "errors.notCurrentStep",
   notPaymentStep: "errors.notPaymentStep",
   workflowNotFound: "errors.workflowNotFound",

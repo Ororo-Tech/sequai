@@ -37,7 +37,6 @@ export type CancelOrModifySubscriptionModalContentProps = {
   currentTier: Tier | "enterprise";
   currentTierInterval: Interval;
   isSwitchingToHigh?: boolean;
-  isSwitchingToLow?: boolean;
   isSwitchingToMid?: boolean;
   onCancelSubscriptionClick?: MouseEventHandler<HTMLButtonElement>;
   /** what each plan costs, in the currency it's priced in */
@@ -49,7 +48,6 @@ export function CancelOrModifySubscriptionModalContent({
   currentTier,
   currentTierInterval,
   isSwitchingToHigh = false,
-  isSwitchingToLow = false,
   isSwitchingToMid = false,
   onCancelSubscriptionClick,
   prices = {},
@@ -66,8 +64,7 @@ export function CancelOrModifySubscriptionModalContent({
   });
   const [billingPeriod, setBillingPeriod] = useState("annual");
 
-  const isSubmitting =
-    isSwitchingToLow || isSwitchingToMid || isSwitchingToHigh;
+  const isSubmitting = isSwitchingToMid || isSwitchingToHigh;
 
   // TODO: change to "Tier" - high, low, mid, enterprise
   const getFeatures = (key: string): string[] =>
@@ -75,16 +72,13 @@ export function CancelOrModifySubscriptionModalContent({
 
   const getButtonProps = (
     interval: "monthly" | "annual",
-    tier: "low" | "mid" | "high",
+    tier: Tier,
   ): Partial<ComponentProps<typeof Button>> => {
     const isCurrentTier = tier === currentTier;
-    const isUpgrade =
-      (currentTier === "low" && (tier === "mid" || tier === "high")) ||
-      (currentTier === "mid" && tier === "high");
+    const isUpgrade = currentTier === "mid" && tier === "high";
 
     // flags for in-flight actions
     const switchingToThisTier =
-      (tier === "low" && isSwitchingToLow) ||
       (tier === "mid" && isSwitchingToMid) ||
       (tier === "high" && isSwitchingToHigh);
 
@@ -153,58 +147,6 @@ export function CancelOrModifySubscriptionModalContent({
             <TabsContent value="monthly">
               <TierContainer>
                 <TierGrid>
-                  {/* Low Tier */}
-                  <TierCard>
-                    <TierCardHeader>
-                      <TierCardTitle>{t("plans.low.title")}</TierCardTitle>
-
-                      <TierCardPrice>
-                        <Trans
-                          components={{
-                            1: (
-                              <span className="text-muted-foreground text-sm font-normal" />
-                            ),
-                          }}
-                          i18nKey="pricing.price"
-                          ns="billing"
-                          values={{
-                            price: priceLabel(
-                              priceLookupKeysByTierAndInterval.low.monthly,
-                            ),
-                          }}
-                        />
-                      </TierCardPrice>
-
-                      <TierCardDescription>
-                        {t("plans.low.description")}
-                      </TierCardDescription>
-
-                      <Button
-                        className="w-full"
-                        name="lookupKey"
-                        type="submit"
-                        value={priceLookupKeysByTierAndInterval.low.monthly}
-                        {...getButtonProps("monthly", "low")}
-                      />
-                    </TierCardHeader>
-
-                    <Separator />
-
-                    <TierCardContent>
-                      <FeaturesListTitle>
-                        {t("plans.low.featuresTitle")}
-                      </FeaturesListTitle>
-                      <FeaturesList>
-                        {getFeatures("low").map((feature) => (
-                          <FeatureListItem key={feature}>
-                            <CheckIcon />
-                            {feature}
-                          </FeatureListItem>
-                        ))}
-                      </FeaturesList>
-                    </TierCardContent>
-                  </TierCard>
-
                   {/* Mid Tier */}
                   <TierCard>
                     <TierCardHeader>
@@ -320,61 +262,6 @@ export function CancelOrModifySubscriptionModalContent({
             <TabsContent value="annual">
               <TierContainer>
                 <TierGrid className="@6xl/tiers:grid-cols-4">
-                  {/* Low Tier */}
-                  <TierCard>
-                    <TierCardHeader>
-                      <TierCardTitle>{t("plans.low.title")}</TierCardTitle>
-
-                      <TierCardPrice>
-                        <Trans
-                          components={{
-                            1: (
-                              <span className="text-muted-foreground text-sm font-normal" />
-                            ),
-                          }}
-                          i18nKey="pricing.priceAnnual"
-                          ns="billing"
-                          values={{
-                            price: priceLabel(
-                              priceLookupKeysByTierAndInterval.low.annual,
-                            ),
-                          }}
-                        />
-
-                        <OfferBadge>-10%</OfferBadge>
-                      </TierCardPrice>
-
-                      <TierCardDescription>
-                        {t("plans.low.description")}
-                      </TierCardDescription>
-
-                      <Button
-                        className="w-full"
-                        name="lookupKey"
-                        type="submit"
-                        value={priceLookupKeysByTierAndInterval.low.annual}
-                        {...getButtonProps("annual", "low")}
-                      />
-                    </TierCardHeader>
-
-                    <Separator />
-
-                    <TierCardContent>
-                      <FeaturesListTitle>
-                        {t("plans.low.featuresTitle")}
-                      </FeaturesListTitle>
-
-                      <FeaturesList>
-                        {getFeatures("low").map((feature) => (
-                          <FeatureListItem key={feature}>
-                            <CheckIcon />
-                            {feature}
-                          </FeatureListItem>
-                        ))}
-                      </FeaturesList>
-                    </TierCardContent>
-                  </TierCard>
-
                   {/* Mid Tier */}
                   <TierCard>
                     <TierCardHeader>

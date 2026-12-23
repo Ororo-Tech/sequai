@@ -131,14 +131,6 @@ export function BillingPage({
         priceLookupKeysByTierAndInterval.high.monthly,
       ] as string[]
     ).includes(navigation.formData?.get("lookupKey") as string);
-  const isSwitchingToLow =
-    navigation.formData?.get("intent") === SWITCH_SUBSCRIPTION_INTENT &&
-    (
-      [
-        priceLookupKeysByTierAndInterval.low.annual,
-        priceLookupKeysByTierAndInterval.low.monthly,
-      ] as string[]
-    ).includes(navigation.formData?.get("lookupKey") as string);
   const isSwitchingToMid =
     navigation.formData?.get("intent") === SWITCH_SUBSCRIPTION_INTENT &&
     (
@@ -508,7 +500,6 @@ export function BillingPage({
               <CancelOrModifySubscriptionModalContent
                 {...cancelOrModifySubscriptionModalProps}
                 isSwitchingToHigh={isSwitchingToHigh}
-                isSwitchingToLow={isSwitchingToLow}
                 isSwitchingToMid={isSwitchingToMid}
                 onCancelSubscriptionClick={() => {
                   setIsPlanManagementModalOpen(false);

@@ -222,16 +222,6 @@ test.describe("billing page", () => {
       "true",
     );
 
-    // Hobby card
-    const hobbyAnnual = activePanel().locator(
-      '[data-slot=card]:has([data-slot=card-title]:has-text("Solo"))',
-    );
-    await expect(hobbyAnnual.getByText(/₦50,000\s*\/year/i)).toBeVisible();
-    await expect(hobbyAnnual.getByText(/-10%/i)).toBeVisible();
-    await expect(
-      hobbyAnnual.getByRole("button", { name: /subscribe now/i }),
-    ).toHaveAttribute("value", "annual_hobby_planv2");
-
     // Startup card
     const startupAnnual = activePanel().locator(
       '[data-slot=card]:has([data-slot=card-title]:has-text("Team"))',
@@ -269,16 +259,6 @@ test.describe("billing page", () => {
     );
 
     const monthly = activePanel();
-
-    // Hobby @ ₦5,000
-    const hobbyMonthly = monthly.locator(
-      '[data-slot=card]:has([data-slot=card-title]:has-text("Solo"))',
-    );
-    await expect(hobbyMonthly.getByText(/₦5,000\s*\/month/i)).toBeVisible();
-    await expect(hobbyMonthly.getByText(/-10%/i)).toHaveCount(0);
-    await expect(
-      hobbyMonthly.getByRole("button", { name: /subscribe now/i }),
-    ).toHaveAttribute("value", "monthly_hobby_planv2");
 
     // Startup @ ₦10,000
     const startupMonthly = monthly.locator(
@@ -340,11 +320,16 @@ test.describe("billing page", () => {
     );
 
     // Add member to organization
-    const otherUser = createPopulatedUserAccount();
-    await saveUserAccountToDatabase(otherUser);
+    // The Team plan allows 5 members, so five more makes six in total.
+    const otherUsers = Array.from({ length: 5 }, () =>
+      createPopulatedUserAccount(),
+    );
+    for (const otherUser of otherUsers) {
+      await saveUserAccountToDatabase(otherUser);
+    }
     await addMembersToOrganizationInDatabaseById({
       id: organization.id,
-      members: [otherUser.id],
+      members: otherUsers.map(({ id }) => id),
       role: OrganizationMembershipRole.member,
     });
 
@@ -394,12 +379,12 @@ test.describe("billing page", () => {
       modal.locator('div[role="tabpanel"]:not([hidden])');
 
     // --- ANNUAL (default) ---
-    // Hobby (1 seat) should be disabled when you have 2 users
-    const hobbyAnnual = activePanel().locator(
-      '[data-slot=card]:has([data-slot=card-title]:has-text("Solo"))',
+    // Team (5 seats) should be disabled when you have 6 users
+    const teamAnnual = activePanel().locator(
+      '[data-slot=card]:has([data-slot=card-title]:has-text("Team"))',
     );
     await expect(
-      hobbyAnnual.getByRole("button", { name: /subscribe now/i }),
+      teamAnnual.getByRole("button", { name: /subscribe now/i }),
     ).toBeDisabled();
 
     // And the explanatory copy appears
@@ -408,26 +393,19 @@ test.describe("billing page", () => {
     ).toBeVisible();
     await expect(
       modal.getByText(
-        /you currently have 2 users, and the solo plan only supports 1 user\./i,
+        /you currently have 6 users, and the team plan only supports 5 user\./i,
       ),
     ).toBeVisible();
     await expect(
-      modal.getByText(/please choose a plan that supports at least 2 seats\./i),
+      modal.getByText(/please choose a plan that supports at least 6 seats\./i),
     ).toBeVisible();
 
-    // Startup (10 seats) and Business (25 seats) remain enabled
-    const startupAnnual = activePanel().locator(
-      '[data-slot=card]:has([data-slot=card-title]:has-text("Team"))',
-    );
-    await expect(
-      startupAnnual.getByRole("button", { name: /subscribe now/i }),
-    ).toBeEnabled();
-
-    const businessAnnual = activePanel().locator(
+    // Company (25 seats) remains enabled
+    const companyAnnual = activePanel().locator(
       '[data-slot=card]:has([data-slot=card-title]:has-text("Company"))',
     );
     await expect(
-      businessAnnual.getByRole("button", { name: /subscribe now/i }),
+      companyAnnual.getByRole("button", { name: /subscribe now/i }),
     ).toBeEnabled();
 
     // --- MONTHLY ---
@@ -437,19 +415,20 @@ test.describe("billing page", () => {
       "aria-selected",
       "true",
     );
-    const monthlyPanel = activePanel();
 
-    // Hobby monthly still disabled
-    const hobbyMonthly = monthlyPanel.locator(
-      '[data-slot=card]:has([data-slot=card-title]:has-text("Solo"))',
+    // Team monthly still disabled
+    const teamMonthly = activePanel().locator(
+      '[data-slot=card]:has([data-slot=card-title]:has-text("Team"))',
     );
     await expect(
-      hobbyMonthly.getByRole("button", { name: /subscribe now/i }),
+      teamMonthly.getByRole("button", { name: /subscribe now/i }),
     ).toBeDisabled();
 
     // Teardown
     await teardownOrganizationAndMember({ organization, user });
-    await deleteUserAccountFromDatabaseById(otherUser.id);
+    for (const otherUser of otherUsers) {
+      await deleteUserAccountFromDatabaseById(otherUser.id);
+    }
   });
 
   test("given: the user is an admin or an owner and the organization is NOT on a free trial, should: let the user switch plans, manage their payment method, and switch their billing email", async ({
@@ -616,7 +595,7 @@ test.describe("billing page", () => {
       planModal.locator('div[role="tabpanel"]:not([hidden])');
     await expect(
       monthlyPanel().getByRole("button", { name: /downgrade/i }),
-    ).toHaveAttribute("value", "monthly_hobby_planv2");
+    ).toHaveCount(0);
     await expect(
       monthlyPanel().getByRole("button", { name: /switch to monthly/i }),
     ).toHaveAttribute("value", "monthly_startup_planv2");
@@ -786,15 +765,15 @@ test.describe("billing page", () => {
     const inactiveBanner = page.getByRole("alert");
     await expect(inactiveBanner).toBeVisible();
     await expect(
-      inactiveBanner.getByText(/your subscription is inactive\./i),
+      inactiveBanner.getByText(/you're on the free plan\./i),
     ).toBeVisible();
     await expect(
-      inactiveBanner.getByText(/your subscription has been cancelled\./i),
+      inactiveBanner.getByText(/the free plan includes 5 documents a month/i),
     ).toBeVisible();
 
     // banner "Reactivate subscription" button
     const bannerReactivate = inactiveBanner.getByRole("button", {
-      name: /reactivate subscription/i,
+      name: /^upgrade$/i,
     });
     await expect(bannerReactivate).toBeVisible();
 
@@ -804,16 +783,14 @@ test.describe("billing page", () => {
     const sidebar = page.getByRole("navigation", { name: /sidebar/i });
     const inactiveCard = sidebar.locator('[data-slot="card"]');
 
+    await expect(inactiveCard.getByText(/^free plan$/i)).toBeVisible();
     await expect(
-      inactiveCard.getByText(/subscription inactive/i),
-    ).toBeVisible();
-    await expect(
-      inactiveCard.getByText(/renew to keep using the app\./i),
+      inactiveCard.getByText(/5 documents a month, 1 member/i),
     ).toBeVisible();
 
     // sidebar "Choose plan" button
     const choosePlanButton = inactiveCard.getByRole("button", {
-      name: /choose plan/i,
+      name: /upgrade/i,
     });
     await expect(choosePlanButton).toBeVisible();
 
@@ -822,7 +799,7 @@ test.describe("billing page", () => {
     //
     await choosePlanButton.click();
     const reactivateModal = page.getByRole("dialog", {
-      name: /choose your plan to reactivate your subscription/i,
+      name: /choose a plan to remove the limits/i,
     });
     await expect(reactivateModal).toBeVisible();
     // close it to reset state
@@ -835,7 +812,7 @@ test.describe("billing page", () => {
     await bannerReactivate.click();
     await expect(
       page.getByRole("dialog", {
-        name: /choose your plan to reactivate your subscription/i,
+        name: /choose a plan to remove the limits/i,
       }),
     ).toBeVisible();
 

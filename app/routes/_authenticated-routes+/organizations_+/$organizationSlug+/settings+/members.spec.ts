@@ -297,9 +297,11 @@ describe(`${createUrl(":organizationSlug")} route action`, () => {
       expect(updatedLink?.deactivatedAt).not.toEqual(null);
     });
 
-    test("given: a user on the lowest plan (low.monthly) and only one existing member, should: return 400 because the org is full", async () => {
-      const { user, organization } = await setupUserWithOrgAndAddAsMember({
-        lookupKey: priceLookupKeysByTierAndInterval.low.monthly,
+    test("given: a user on the free plan and only one existing member, should: return 400 because the org is full", async () => {
+      const { user, organization } = await setupUserWithTrialOrgAndAddAsMember({
+        organization: createPopulatedOrganization({
+          trialEnd: new Date(Date.now() - 24 * 60 * 60 * 1000),
+        }),
         role: OrganizationMembershipRole.owner,
       });
 
@@ -781,10 +783,12 @@ describe(`${createUrl(":organizationSlug")} route action`, () => {
       );
     });
 
-    test("given: an owner on the lowest plan (low.monthly) reactivating a deactivated member, should: return 400 because the org is full", async () => {
+    test("given: an owner on the free plan reactivating a deactivated member, should: return 400 because the org is full", async () => {
       const { user: ownerUser, organization } =
-        await setupUserWithOrgAndAddAsMember({
-          lookupKey: priceLookupKeysByTierAndInterval.low.monthly,
+        await setupUserWithTrialOrgAndAddAsMember({
+          organization: createPopulatedOrganization({
+            trialEnd: new Date(Date.now() - 24 * 60 * 60 * 1000),
+          }),
           role: OrganizationMembershipRole.owner,
         });
 
@@ -1181,9 +1185,11 @@ describe(`${createUrl(":organizationSlug")} route action`, () => {
       });
     });
 
-    test("given: a user on the lowest plan (low.monthly) trying to invite anyone, should: return 400 because the org is full", async () => {
-      const { user, organization } = await setupUserWithOrgAndAddAsMember({
-        lookupKey: priceLookupKeysByTierAndInterval.low.monthly,
+    test("given: a user on the free plan trying to invite anyone, should: return 400 because the org is full", async () => {
+      const { user, organization } = await setupUserWithTrialOrgAndAddAsMember({
+        organization: createPopulatedOrganization({
+          trialEnd: new Date(Date.now() - 24 * 60 * 60 * 1000),
+        }),
         role: OrganizationMembershipRole.owner,
       });
 

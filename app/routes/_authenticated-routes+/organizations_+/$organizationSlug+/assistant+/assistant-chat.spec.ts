@@ -12,6 +12,7 @@ import type {
   DraftCard,
 } from "~/features/assistant/assistant-types";
 import { createPopulatedCustomer } from "~/features/customers/customers-factories.server";
+import { createPopulatedOrganization } from "~/features/organizations/organizations-factories.server";
 import { getTemplatesByType } from "~/features/templates/shared/templates";
 import { WORKFLOW_SAMPLES } from "~/features/workflows/workflow-samples";
 import { saveWorkflowWithStepsToDatabase } from "~/features/workflows/workflows-model.server";
@@ -20,7 +21,10 @@ import { anthropicHandlers } from "~/test/mocks/handlers/anthropic";
 import { auth0Handlers } from "~/test/mocks/handlers/auth0";
 import { resendHandlers } from "~/test/mocks/handlers/resend";
 import { setupMockServerLifecycle } from "~/test/msw-test-utils";
-import { setupUserWithOrgAndAddAsMember } from "~/test/server-test-utils";
+import {
+  setupUserWithOrgAndAddAsMember,
+  setupUserWithTrialOrgAndAddAsMember,
+} from "~/test/server-test-utils";
 import {
   createAuthenticatedRequest,
   createOrganizationMembershipTestContextProvider,
@@ -357,6 +361,25 @@ describe("assistant chat", { timeout: 20_000 }, () => {
       body: { error: "dailyLimit", limit: 1 },
       status: 429,
     });
+  });
+
+  test("given: an organization on the free plan, should: refuse the message and not save a chat", async () => {
+    const { organization, user } = await setupUserWithTrialOrgAndAddAsMember({
+      organization: createPopulatedOrganization({
+        trialEnd: new Date(Date.now() - 24 * 60 * 60 * 1000),
+      }),
+    });
+
+    const result = await chat({ organization, user } as Setup, {
+      message: "Make me an invoice",
+    });
+
+    expect(result).toMatchObject({ body: { error: "planLimit" }, status: 403 });
+    expect(
+      await prisma.assistantConversation.count({
+        where: { organizationId: organization.id },
+      }),
+    ).toEqual(0);
   });
 
   test("given: no API key, should: say the assistant isn't set up", async () => {

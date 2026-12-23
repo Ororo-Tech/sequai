@@ -7,6 +7,7 @@ import { createPopulatedUserAccount } from "../app/features/user-accounts/user-a
 import { saveUserAccountToDatabase } from "../app/features/user-accounts/user-accounts-model.server";
 import {
   createUserWithOrgAndAddAsMember,
+  createUserWithTrialOrgAndAddAsMember,
   ensureBillingPlansExist,
 } from "../app/test/test-utils";
 import { prisma } from "../app/utils/database.server";
@@ -27,13 +28,17 @@ async function seed() {
   // 2. Create demo organizations with owners
   const demoOrgs = [
     {
-      lookupKey: priceLookupKeysByTierAndInterval.low.monthly,
-      organization: createPopulatedOrganization({ name: "Solo Shop" }),
+      // No subscription and a trial that ended: the free plan.
+      lookupKey: undefined,
+      organization: createPopulatedOrganization({
+        name: "Free Shop",
+        trialEnd: new Date(Date.now() - 24 * 60 * 60 * 1000),
+      }),
       seats: 1,
-      tier: "Solo",
+      tier: "Free",
       user: createPopulatedUserAccount({
-        email: "solo@example.com",
-        name: "Solo User",
+        email: "free@example.com",
+        name: "Free User",
       }),
     },
     {
@@ -78,12 +83,18 @@ async function seed() {
   console.time(`👥 Created ${demoOrgs.length} organizations with owners`);
 
   for (const demo of demoOrgs) {
-    const { user, organization } = await createUserWithOrgAndAddAsMember({
-      lookupKey: demo.lookupKey,
-      organization: demo.organization,
-      role: OrganizationMembershipRole.owner,
-      user: demo.user,
-    });
+    const { user, organization } = demo.lookupKey
+      ? await createUserWithOrgAndAddAsMember({
+          lookupKey: demo.lookupKey,
+          organization: demo.organization,
+          role: OrganizationMembershipRole.owner,
+          user: demo.user,
+        })
+      : await createUserWithTrialOrgAndAddAsMember({
+          organization: demo.organization,
+          role: OrganizationMembershipRole.owner,
+          user: demo.user,
+        });
     console.log(
       `  ✓ ${demo.tier} Plan (${demo.seats} seat${demo.seats > 1 ? "s" : ""}): ${user.email} → ${organization.name}`,
     );
@@ -128,7 +139,9 @@ async function seed() {
   console.timeEnd("🌱 Database has been seeded");
 
   console.log("\n📝 Demo accounts:");
-  console.log("  • solo@example.com     (Solo Plan, 1 seat, monthly)");
+  console.log(
+    "  • free@example.com     (Free plan, 1 seat, 5 documents a month)",
+  );
   console.log("  • team@example.com   (Team Plan, 5 seats, annual)");
   console.log("  • company@example.com  (Company Plan, 25 seats, monthly)");
   console.log(

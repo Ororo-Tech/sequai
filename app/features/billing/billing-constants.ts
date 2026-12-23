@@ -10,10 +10,6 @@ export const priceLookupKeysByTierAndInterval = {
     annual: "annual_business_planv2",
     monthly: "monthly_business_planv2",
   },
-  low: {
-    annual: "annual_hobby_planv2",
-    monthly: "monthly_hobby_planv2",
-  },
   mid: {
     annual: "annual_startup_planv2",
     monthly: "monthly_startup_planv2",
@@ -24,13 +20,11 @@ export type Tier = keyof typeof priceLookupKeysByTierAndInterval;
 export type Interval = keyof (typeof priceLookupKeysByTierAndInterval)[Tier];
 
 export const monthlyLookupKeys = [
-  priceLookupKeysByTierAndInterval.low.monthly,
   priceLookupKeysByTierAndInterval.mid.monthly,
   priceLookupKeysByTierAndInterval.high.monthly,
 ] as const;
 
 export const annualLookupKeys = [
-  priceLookupKeysByTierAndInterval.low.annual,
   priceLookupKeysByTierAndInterval.mid.annual,
   priceLookupKeysByTierAndInterval.high.annual,
 ] as const;
@@ -42,7 +36,7 @@ export const allLookupKeys = [
 
 export type LookupKey = (typeof allLookupKeys)[number];
 
-export const allTiers = ["low", "mid", "high"] as const;
+export const allTiers = ["mid", "high"] as const;
 
 /** Plans are charged in one currency. */
 export const BILLING_CURRENCY = "NGN";
@@ -54,20 +48,6 @@ export const BILLING_CURRENCY = "NGN";
  * wins.
  */
 export const planCatalog = [
-  {
-    amountMajor: 5000,
-    interval: "monthly",
-    lookupKey: priceLookupKeysByTierAndInterval.low.monthly,
-    maxSeats: 1,
-    name: "Solo (monthly)",
-  },
-  {
-    amountMajor: 50_000,
-    interval: "annual",
-    lookupKey: priceLookupKeysByTierAndInterval.low.annual,
-    maxSeats: 1,
-    name: "Solo (annual)",
-  },
   {
     amountMajor: 10_000,
     interval: "monthly",

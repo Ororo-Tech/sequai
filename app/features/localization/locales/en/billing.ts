@@ -80,13 +80,14 @@ export default {
       upgrading: "Upgrading ...",
     },
     subscriptionCancelledBanner: {
-      button: "Reactivate subscription",
-      description: "Your subscription has been cancelled.",
+      button: "Upgrade",
+      description:
+        "The free plan includes 5 documents a month and 1 member, without the assistant.",
       modal: {
         description: "Pick a plan that fits your needs.",
-        title: "Choose your plan to reactivate your subscription",
+        title: "Choose a plan to remove the limits",
       },
-      title: "Your subscription is inactive.",
+      title: "You're on the free plan.",
     },
     updateBillingEmailModal: {
       description: "Your invoices will be sent to this email address.",
@@ -111,18 +112,18 @@ export default {
       title: "Choose your plan",
     },
     subscriptionInactive: {
-      button: "Choose plan",
-      description: "Renew to keep using the app.",
+      button: "Upgrade",
+      description: "5 documents a month, 1 member.",
       modal: {
         description: "Pick a plan that fits your needs.",
-        title: "Choose your plan to reactivate your subscription",
+        title: "Choose a plan to remove the limits",
       },
-      title: "Subscription inactive",
+      title: "Free plan",
     },
     trialEnded: {
-      button: "Resume subscription",
-      description: "Trial ended on {{date}}.",
-      title: "Company Plan (Trial)",
+      button: "Upgrade",
+      description: "Your trial ended on {{date}}.",
+      title: "Free plan",
     },
   },
   billingSuccessPage: {
@@ -210,25 +211,24 @@ export default {
         featuresTitle: "Everything in Team, plus:",
         title: "Company",
       },
-      low: {
+      free: {
         cta: "Get Started",
-        description: "For a one-person business that sells on its own.",
+        description: "For a one-person business that is just getting going.",
         features: [
+          "5 documents a month",
           "Booking forms and sale rooms",
-          "Quotes, invoices and receipts with your letterhead",
           "Workflows for every sale",
-          "Assistant that drafts documents",
           "Customers pay through Paystack",
           "1 member",
         ],
-        featuresTitle: "Everything you need to sell:",
-        title: "Solo",
+        featuresTitle: "What you get:",
+        title: "Free",
       },
       mid: {
         cta: "Start a 14-day free trial",
         description: "For a small team that shares its sales and documents.",
-        features: ["Up to 5 members"],
-        featuresTitle: "Everything in Solo, plus:",
+        features: ["Unlimited documents", "AI assistant", "Up to 5 members"],
+        featuresTitle: "Everything in the free plan, plus:",
         title: "Team",
       },
     },

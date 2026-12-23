@@ -552,7 +552,7 @@ test.describe(`${path} API route`, () => {
     // Create organization with the low tier plan (1 seat limit)
     const { organization, user: invitingUser } =
       await createUserWithOrgAndAddAsMember({
-        lookupKey: priceLookupKeysByTierAndInterval.low.annual,
+        lookupKey: priceLookupKeysByTierAndInterval.mid.annual,
       });
 
     // Create an invite link for this organization
@@ -608,7 +608,7 @@ test.describe(`${path} API route`, () => {
     // Create organization with the low tier plan (1 seat limit)
     const { organization, user: invitingUser } =
       await createUserWithOrgAndAddAsMember({
-        lookupKey: priceLookupKeysByTierAndInterval.low.annual,
+        lookupKey: priceLookupKeysByTierAndInterval.mid.annual,
       });
 
     // Create an email invite for this organization
@@ -664,7 +664,7 @@ test.describe(`${path} API route`, () => {
     // Create organization with the low tier plan (1 seat limit)
     const { organization, user: invitingUser } =
       await createUserWithOrgAndAddAsMember({
-        lookupKey: priceLookupKeysByTierAndInterval.low.annual,
+        lookupKey: priceLookupKeysByTierAndInterval.mid.annual,
       });
 
     // Create an invite link for this organization
@@ -719,7 +719,7 @@ test.describe(`${path} API route`, () => {
     // Create organization with the low tier plan (1 seat limit)
     const { organization, user: invitingUser } =
       await createUserWithOrgAndAddAsMember({
-        lookupKey: priceLookupKeysByTierAndInterval.low.annual,
+        lookupKey: priceLookupKeysByTierAndInterval.mid.annual,
       });
 
     // Create an email invite for this organization

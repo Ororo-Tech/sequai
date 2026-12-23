@@ -75,9 +75,10 @@ test.describe("pricing page", () => {
 
     // Verify each tier's features
     const features = [
+      "5 documents a month",
       "Booking forms and sale rooms",
-      "Customers pay through Paystack",
-      "1 member",
+      "Unlimited documents",
+      "AI assistant",
       "Up to 5 members",
       "Up to 25 members",
     ];
@@ -100,7 +101,7 @@ test.describe("pricing page", () => {
   }) => {
     await page.goto(path);
 
-    // Check Solo tier "Get Started" link
+    // Check free tier "Get Started" link
     await expect(
       page.getByRole("link", { name: /get started/i }),
     ).toHaveAttribute("href", "/register");

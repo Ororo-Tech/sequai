@@ -95,31 +95,14 @@ export default function PricingRoute({ loaderData }: Route.ComponentProps) {
               <TierGrid>
                 <TierCard>
                   <TierCardHeader>
-                    <TierCardTitle>{t("plans.low.title")}</TierCardTitle>
-
-                    <TierCardPrice>
-                      <Trans
-                        components={{
-                          1: (
-                            <span className="text-muted-foreground text-sm font-normal" />
-                          ),
-                        }}
-                        i18nKey="pricing.price"
-                        ns="billing"
-                        values={{
-                          price: priceLabel(
-                            priceLookupKeysByTierAndInterval.low.monthly,
-                          ),
-                        }}
-                      />
-                    </TierCardPrice>
+                    <TierCardPrice>{t("free")}</TierCardPrice>
 
                     <TierCardDescription>
-                      {t("plans.low.description")}
+                      {t("plans.free.description")}
                     </TierCardDescription>
 
                     <Button asChild className="w-full">
-                      <Link to={href("/register")}>{t("plans.low.cta")}</Link>
+                      <Link to={href("/register")}>{t("plans.free.cta")}</Link>
                     </Button>
                   </TierCardHeader>
 
@@ -127,11 +110,11 @@ export default function PricingRoute({ loaderData }: Route.ComponentProps) {
 
                   <TierCardContent>
                     <FeaturesListTitle>
-                      {t("plans.low.featuresTitle")}
+                      {t("plans.free.featuresTitle")}
                     </FeaturesListTitle>
 
                     <FeaturesList>
-                      {getFeatures("low").map((feature) => (
+                      {getFeatures("free").map((feature) => (
                         <FeatureListItem key={feature}>
                           <CheckIcon />
                           {feature}
@@ -145,130 +128,14 @@ export default function PricingRoute({ loaderData }: Route.ComponentProps) {
                   <TierCardHeader>
                     <TierCardTitle>{t("plans.mid.title")}</TierCardTitle>
 
-                    <TierCardPrice>
-                      <Trans
-                        components={{
-                          1: (
-                            <span className="text-muted-foreground text-sm font-normal" />
-                          ),
-                        }}
-                        i18nKey="pricing.price"
-                        ns="billing"
-                        values={{
-                          price: priceLabel(
-                            priceLookupKeysByTierAndInterval.mid.monthly,
-                          ),
-                        }}
-                      />
-                    </TierCardPrice>
+                    <TierCardPrice>{t("free")}</TierCardPrice>
 
                     <TierCardDescription>
-                      {t("plans.mid.description")}
-                    </TierCardDescription>
-
-                    <Button className="w-full">{t("plans.mid.cta")}</Button>
-                  </TierCardHeader>
-
-                  <Separator />
-
-                  <TierCardContent>
-                    <FeaturesListTitle>
-                      {t("plans.mid.featuresTitle")}
-                    </FeaturesListTitle>
-
-                    <FeaturesList>
-                      {getFeatures("mid").map((feature) => (
-                        <FeatureListItem key={feature}>
-                          <CheckIcon />
-                          {feature}
-                        </FeatureListItem>
-                      ))}
-                    </FeaturesList>
-                  </TierCardContent>
-                </TierCard>
-
-                <TierCard className="ring-primary ring-2">
-                  <TierCardHeader>
-                    <TierCardTitle className="text-primary">
-                      {t("plans.high.title")}
-                      <Badge>{t("mostPopular")}</Badge>
-                    </TierCardTitle>
-
-                    <TierCardPrice>
-                      <Trans
-                        components={{
-                          1: (
-                            <span className="text-muted-foreground text-sm font-normal" />
-                          ),
-                        }}
-                        i18nKey="pricing.price"
-                        ns="billing"
-                        values={{
-                          price: priceLabel(
-                            priceLookupKeysByTierAndInterval.high.monthly,
-                          ),
-                        }}
-                      />
-                    </TierCardPrice>
-
-                    <TierCardDescription>
-                      {t("plans.high.description")}
-                    </TierCardDescription>
-
-                    <Button className="w-full">{t("plans.high.cta")}</Button>
-                  </TierCardHeader>
-
-                  <Separator />
-
-                  <TierCardContent>
-                    <FeaturesListTitle>
-                      {t("plans.high.featuresTitle")}
-                    </FeaturesListTitle>
-
-                    <FeaturesList>
-                      {getFeatures("high").map((feature) => (
-                        <FeatureListItem key={feature}>
-                          <CheckIcon />
-                          {feature}
-                        </FeatureListItem>
-                      ))}
-                    </FeaturesList>
-                  </TierCardContent>
-                </TierCard>
-              </TierGrid>
-            </TierContainer>
-          </TabsContent>
-
-          <TabsContent value="annual">
-            <TierContainer>
-              <TierGrid className="@6xl/tiers:grid-cols-4">
-                <TierCard>
-                  <TierCardHeader>
-                    <TierCardTitle>{t("plans.low.title")}</TierCardTitle>
-
-                    <TierCardPrice>
-                      <Trans
-                        components={{
-                          1: (
-                            <span className="text-muted-foreground text-sm font-normal" />
-                          ),
-                        }}
-                        i18nKey="pricing.priceAnnual"
-                        ns="billing"
-                        values={{
-                          price: priceLabel(
-                            priceLookupKeysByTierAndInterval.low.annual,
-                          ),
-                        }}
-                      />
-                    </TierCardPrice>
-
-                    <TierCardDescription>
-                      {t("plans.low.description")}
+                      {t("plans.free.description")}
                     </TierCardDescription>
 
                     <Button asChild className="w-full">
-                      <Link to={href("/register")}>{t("plans.low.cta")}</Link>
+                      <Link to={href("/register")}>{t("plans.free.cta")}</Link>
                     </Button>
                   </TierCardHeader>
 
@@ -276,11 +143,11 @@ export default function PricingRoute({ loaderData }: Route.ComponentProps) {
 
                   <TierCardContent>
                     <FeaturesListTitle>
-                      {t("plans.low.featuresTitle")}
+                      {t("plans.free.featuresTitle")}
                     </FeaturesListTitle>
 
                     <FeaturesList>
-                      {getFeatures("low").map((feature) => (
+                      {getFeatures("free").map((feature) => (
                         <FeatureListItem key={feature}>
                           <CheckIcon />
                           {feature}

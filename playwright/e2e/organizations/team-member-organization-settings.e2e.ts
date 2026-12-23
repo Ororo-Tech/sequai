@@ -1077,7 +1077,7 @@ test.describe("organization settings members page", () => {
     page,
   }) => {
     const data = await setupOrganizationAndLoginAsMember({
-      lookupKey: priceLookupKeysByTierAndInterval.low.annual,
+      lookupKey: priceLookupKeysByTierAndInterval.mid.annual,
       organization: createPopulatedOrganization(),
       page,
       role: OrganizationMembershipRole.owner,

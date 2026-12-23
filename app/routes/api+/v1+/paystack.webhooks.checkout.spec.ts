@@ -293,7 +293,7 @@ describe("subscription events", () => {
   test("given: a subscription that replaces another, should: stop the old one", async () => {
     const { organization, user } = await setupUserWithTrialOrgAndAddAsMember();
     const old = await createTestSubscriptionForUserAndOrganization({
-      lookupKey: priceLookupKeysByTierAndInterval.low.monthly,
+      lookupKey: priceLookupKeysByTierAndInterval.mid.monthly,
       organization,
       subscription: createPopulatedSubscriptionWithPlan({
         organizationId: organization.id,

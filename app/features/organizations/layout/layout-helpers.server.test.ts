@@ -76,6 +76,7 @@ describe("mapOnboardingUserToOrganizationLayoutProps()", () => {
             imageUrl: "https://example.com/org1.jpg",
             name: "Organization 1",
             slug: "org-1",
+            trialEnd: new Date("2999-01-01T00:00:00.000Z"),
             subscriptions: [],
           },
           role: "member",
@@ -87,10 +88,11 @@ describe("mapOnboardingUserToOrganizationLayoutProps()", () => {
             imageUrl: "https://example.com/org2.jpg",
             name: "Organization 2",
             slug: "org-2",
+            trialEnd: new Date("2999-01-01T00:00:00.000Z"),
             subscriptions: [
               createPopulatedSubscriptionWithPlan({
                 plan: {
-                  lookupKey: priceLookupKeysByTierAndInterval.low.annual,
+                  lookupKey: priceLookupKeysByTierAndInterval.mid.annual,
                 },
               }),
             ],
@@ -136,7 +138,7 @@ describe("mapOnboardingUserToOrganizationLayoutProps()", () => {
             logo: "https://example.com/org2.jpg",
             name: "Organization 2",
             slug: "org-2",
-            tier: "low",
+            tier: "mid",
           },
         ],
       },
@@ -157,6 +159,7 @@ describe("mapOnboardingUserToOrganizationLayoutProps()", () => {
             imageUrl: "https://example.com/org1.jpg",
             name: "Organization 1",
             slug: "org-1",
+            trialEnd: new Date("2999-01-01T00:00:00.000Z"),
             subscriptions: [
               createPopulatedSubscriptionWithPlan({
                 plan: {
@@ -174,10 +177,11 @@ describe("mapOnboardingUserToOrganizationLayoutProps()", () => {
             imageUrl: "https://example.com/org2.jpg",
             name: "Organization 2",
             slug: "org-2",
+            trialEnd: new Date("2999-01-01T00:00:00.000Z"),
             subscriptions: [
               createPopulatedSubscriptionWithPlan({
                 plan: {
-                  lookupKey: priceLookupKeysByTierAndInterval.low.monthly,
+                  lookupKey: priceLookupKeysByTierAndInterval.mid.monthly,
                 },
               }),
             ],
@@ -207,7 +211,7 @@ describe("mapOnboardingUserToOrganizationLayoutProps()", () => {
           logo: "https://example.com/org2.jpg",
           name: "Organization 2",
           slug: "org-2",
-          tier: "low",
+          tier: "mid",
         },
         organizations: [
           {
@@ -222,7 +226,7 @@ describe("mapOnboardingUserToOrganizationLayoutProps()", () => {
             logo: "https://example.com/org2.jpg",
             name: "Organization 2",
             slug: "org-2",
-            tier: "low",
+            tier: "mid",
           },
         ],
       },
@@ -284,7 +288,7 @@ describe("mapOnboardingUserToBillingSidebarCardProps()", () => {
   ])("given: an onboarded %s user without a free trial, should: return an empty object", (role) => {
     const now = new Date();
     const subscription = createPopulatedSubscriptionWithPlan({
-      plan: { lookupKey: priceLookupKeysByTierAndInterval.low.monthly },
+      plan: { lookupKey: priceLookupKeysByTierAndInterval.mid.monthly },
     });
     const organization = createPopulatedOrganization();
     const user = createOnboardingUser({

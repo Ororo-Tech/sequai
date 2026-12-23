@@ -81,13 +81,14 @@ export default {
       upgrading: "Upgrade wird durchgeführt ...",
     },
     subscriptionCancelledBanner: {
-      button: "Abonnement reaktivieren",
-      description: "Dein Abonnement wurde gekündigt.",
+      button: "Upgrade",
+      description:
+        "Der kostenlose Plan enthält 5 Dokumente pro Monat und 1 Mitglied, ohne den Assistenten.",
       modal: {
         description: "Wähle einen Plan, der zu deinen Bedürfnissen passt.",
-        title: "Wähle deinen Plan, um dein Abonnement zu reaktivieren",
+        title: "Wähle einen Plan, um die Grenzen aufzuheben",
       },
-      title: "Dein Abonnement ist inaktiv.",
+      title: "Du nutzt den kostenlosen Plan.",
     },
     updateBillingEmailModal: {
       description: "Deine Rechnungen werden an diese E-Mail-Adresse gesendet.",
@@ -112,18 +113,18 @@ export default {
       title: "Wähle deinen Plan",
     },
     subscriptionInactive: {
-      button: "Plan auswählen",
-      description: "Verlängere, um die App weiter zu nutzen.",
+      button: "Upgrade",
+      description: "5 Dokumente pro Monat, 1 Mitglied.",
       modal: {
         description: "Wähle einen Plan, der zu deinen Bedürfnissen passt.",
-        title: "Wähle deinen Plan, um dein Abonnement zu reaktivieren",
+        title: "Wähle einen Plan, um die Grenzen aufzuheben",
       },
-      title: "Abonnement inaktiv",
+      title: "Kostenloser Plan",
     },
     trialEnded: {
-      button: "Abonnement fortsetzen",
-      description: "Testphase endete am {{date}}.",
-      title: "Company Plan (Testphase)",
+      button: "Upgrade",
+      description: "Deine Testphase endete am {{date}}.",
+      title: "Kostenloser Plan",
     },
   },
   billingSuccessPage: {
@@ -222,26 +223,29 @@ export default {
         featuresTitle: "Alles in Team plus:",
         title: "Company",
       },
-      low: {
+      free: {
         cta: "Jetzt starten",
-        description: "Für Ein-Personen-Unternehmen, die allein verkaufen.",
+        description: "Für Ein-Personen-Unternehmen, die gerade erst anfangen.",
         features: [
+          "5 Dokumente pro Monat",
           "Buchungsformulare und Verkaufsräume",
-          "Angebote, Rechnungen und Quittungen mit deinem Briefkopf",
           "Workflows für jeden Verkauf",
-          "Assistent, der Dokumente entwirft",
           "Kunden zahlen über Paystack",
           "1 Mitglied",
         ],
-        featuresTitle: "Alles, was du zum Verkaufen brauchst:",
-        title: "Solo",
+        featuresTitle: "Das ist enthalten:",
+        title: "Kostenlos",
       },
       mid: {
         cta: "14 Tage kostenlos testen",
         description:
           "Für ein kleines Team, das Verkäufe und Dokumente gemeinsam nutzt.",
-        features: ["Bis zu 5 Mitglieder"],
-        featuresTitle: "Alles in Solo plus:",
+        features: [
+          "Unbegrenzte Dokumente",
+          "KI-Assistent",
+          "Bis zu 5 Mitglieder",
+        ],
+        featuresTitle: "Alles im kostenlosen Plan plus:",
         title: "Team",
       },
     },

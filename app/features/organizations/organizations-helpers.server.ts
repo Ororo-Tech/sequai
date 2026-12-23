@@ -23,6 +23,7 @@ import {
   retrieveMemberCountAndLatestSubscriptionFromDatabaseByOrganizationId,
   retrieveOrganizationWithSubscriptionsFromDatabaseById,
 } from "./organizations-model.server";
+import { getEntitlements } from "~/features/billing/billing-entitlements";
 import type {
   Organization,
   OrganizationEmailInviteLink,
@@ -164,26 +165,24 @@ export async function acceptInviteLink({
     );
 
   if (organization) {
-    const subscription = organization.subscriptions[0];
-
-    if (subscription) {
-      const maxSeats = subscription.plan.maxSeats;
-
-      if (organization._count.memberships >= maxSeats) {
-        throw await redirectWithToast(
-          `${href("/organizations/invite-link")}?token=${inviteLinkToken}`,
-          {
-            description: i18n.t(
-              "organizations:acceptInviteLink.organizationFullToastDescription",
-            ),
-            title: i18n.t(
-              "organizations:acceptInviteLink.organizationFullToastTitle",
-            ),
-            type: "error",
-          },
-          { headers: await destroyInviteLinkInfoSession(request) },
-        );
-      }
+    const { maxSeats } = getEntitlements({
+      subscription: organization.subscriptions[0],
+      trialEnd: organization.trialEnd,
+    });
+    if (organization._count.memberships >= maxSeats) {
+      throw await redirectWithToast(
+        `${href("/organizations/invite-link")}?token=${inviteLinkToken}`,
+        {
+          description: i18n.t(
+            "organizations:acceptInviteLink.organizationFullToastDescription",
+          ),
+          title: i18n.t(
+            "organizations:acceptInviteLink.organizationFullToastTitle",
+          ),
+          type: "error",
+        },
+        { headers: await destroyInviteLinkInfoSession(request) },
+      );
     }
 
     await addMembersToOrganizationInDatabaseById({
@@ -230,26 +229,24 @@ export async function acceptEmailInvite({
     );
 
   if (organization) {
-    const subscription = organization.subscriptions[0];
-
-    if (subscription) {
-      const maxSeats = subscription.plan.maxSeats;
-
-      if (organization._count.memberships >= maxSeats) {
-        throw await redirectWithToast(
-          `${href("/organizations/email-invite")}?token=${emailInviteToken}`,
-          {
-            description: i18n.t(
-              "organizations:acceptEmailInvite.organizationFullToastDescription",
-            ),
-            title: i18n.t(
-              "organizations:acceptEmailInvite.organizationFullToastTitle",
-            ),
-            type: "error",
-          },
-          { headers: await destroyEmailInviteInfoSession(request) },
-        );
-      }
+    const { maxSeats } = getEntitlements({
+      subscription: organization.subscriptions[0],
+      trialEnd: organization.trialEnd,
+    });
+    if (organization._count.memberships >= maxSeats) {
+      throw await redirectWithToast(
+        `${href("/organizations/email-invite")}?token=${emailInviteToken}`,
+        {
+          description: i18n.t(
+            "organizations:acceptEmailInvite.organizationFullToastDescription",
+          ),
+          title: i18n.t(
+            "organizations:acceptEmailInvite.organizationFullToastTitle",
+          ),
+          type: "error",
+        },
+        { headers: await destroyEmailInviteInfoSession(request) },
+      );
     }
 
     await addMembersToOrganizationInDatabaseById({
@@ -273,12 +270,10 @@ export async function acceptEmailInvite({
 export const getOrganizationIsFull = (
   organization: OrganizationWithMembershipsAndSubscriptions,
 ) => {
-  const currentSubscription = organization.subscriptions[0];
-  const currentSubscriptionIsActive =
-    !!currentSubscription &&
-    !["cancelled", "attention"].includes(currentSubscription.status);
-  const maxSeats =
-    (currentSubscriptionIsActive && currentSubscription.plan.maxSeats) || 25;
+  const { maxSeats } = getEntitlements({
+    subscription: organization.subscriptions[0],
+    trialEnd: organization.trialEnd,
+  });
   return organization._count.memberships >= maxSeats;
 };
 

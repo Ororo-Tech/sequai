@@ -30,7 +30,9 @@ const createOrganizationWithLinksAndMembers = ({
   memberCount: number;
   subscription?: SubscriptionWithPlan;
 }): OrganizationWithMembers => {
-  const organization = createPopulatedOrganization();
+  const organization = createPopulatedOrganization({
+    trialEnd: new Date("2999-01-01T00:00:00.000Z"),
+  });
   const memberships = Array.from({ length: memberCount }, () =>
     createPopulatedUserAccount(),
   ).map((member) => ({
@@ -447,7 +449,9 @@ describe("mapOrganizationDataToTeamMemberSettingsProps()", () => {
     // Create one member with a known email…
     const member = createPopulatedUserAccount({ email: "foo@bar.com" });
     const organization = {
-      ...createPopulatedOrganization(),
+      ...createPopulatedOrganization({
+        trialEnd: new Date("2999-01-01T00:00:00.000Z"),
+      }),
       memberships: [
         {
           ...createPopulatedOrganizationMembership({

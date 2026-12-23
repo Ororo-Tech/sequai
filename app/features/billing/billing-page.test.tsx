@@ -205,14 +205,12 @@ describe("BillingPage component", () => {
     render(<RouterStub initialEntries={[path]} />);
 
     // It shows the subscription inactive banner
+    expect(screen.getByText(/you're on the free plan./i)).toBeInTheDocument();
     expect(
-      screen.getByText(/your subscription is inactive./i),
+      screen.getByText(/the free plan includes 5 documents a month/i),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/your subscription has been cancelled./i),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: /reactivate subscription/i }),
+      screen.getByRole("button", { name: /^upgrade$/i }),
     ).toBeInTheDocument();
 
     // It hides any cancel at period end banner

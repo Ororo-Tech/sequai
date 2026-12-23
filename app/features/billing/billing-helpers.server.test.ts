@@ -243,9 +243,8 @@ describe("getCreateSubscriptionModalProps()", () => {
       subscriptions: [],
     });
     const plans = [
-      priceLookupKeysByTierAndInterval.low.monthly,
-      priceLookupKeysByTierAndInterval.low.annual,
       priceLookupKeysByTierAndInterval.mid.monthly,
+      priceLookupKeysByTierAndInterval.mid.annual,
       priceLookupKeysByTierAndInterval.high.monthly,
     ].map((lookupKey) => createPopulatedBillingPlan({ lookupKey }));
 
@@ -254,14 +253,10 @@ describe("getCreateSubscriptionModalProps()", () => {
     expect(actual).toEqual({
       createSubscriptionModalProps: {
         currentSeats: 3,
-        planLimits: { high: 25, low: 1, mid: 5 },
+        planLimits: { high: 25, mid: 5 },
         prices: {
-          [priceLookupKeysByTierAndInterval.low.annual]: {
-            amount: 50_000,
-            currency: "NGN",
-          },
-          [priceLookupKeysByTierAndInterval.low.monthly]: {
-            amount: 5000,
+          [priceLookupKeysByTierAndInterval.mid.annual]: {
+            amount: 100_000,
             currency: "NGN",
           },
           [priceLookupKeysByTierAndInterval.mid.monthly]: {
@@ -288,7 +283,7 @@ describe("getCreateSubscriptionModalProps()", () => {
     expect(actual).toEqual({
       createSubscriptionModalProps: {
         currentSeats: 1,
-        planLimits: { high: 0, low: 0, mid: 0 },
+        planLimits: { high: 0, mid: 0 },
         prices: {},
       },
     });

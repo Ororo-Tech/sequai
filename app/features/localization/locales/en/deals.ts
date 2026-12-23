@@ -369,6 +369,8 @@ export default {
     notCurrentStep: "That's not the sale's current step. Refresh the page.",
     documentNotDraft: "This document was already sent.",
     documentNotSent: "Send the document first.",
+    documentLimitReached:
+      "The free plan includes 5 documents a month, and you've used them. Upgrade in Settings → Billing to send more.",
     documentNotAwaitingAnswer: "This document isn't waiting for an answer.",
     documentAccepted: "Accepted documents can't be changed.",
     notPaymentStep: "This step isn't waiting for a payment.",

@@ -11,6 +11,7 @@ import {
   retrieveConversation,
 } from "~/features/assistant/assistant-conversations.server";
 import { isAssistantConfigured } from "~/features/assistant/assistant-model.server";
+import { retrieveEntitlementsByOrganizationId } from "~/features/billing/billing-entitlements.server";
 import { organizationMembershipContext } from "~/features/organizations/organizations-middleware.server";
 
 z.config({ jitless: true });
@@ -43,6 +44,12 @@ export async function action({ request, context }: Route.ActionArgs) {
   );
   if (!isAssistantConfigured()) {
     return data({ error: "notConfigured" }, { headers, status: 503 });
+  }
+
+  if (
+    !(await retrieveEntitlementsByOrganizationId(organization.id)).assistant
+  ) {
+    return data({ error: "planLimit" }, { headers, status: 403 });
   }
 
   let body: z.infer<typeof chatRequestSchema>;

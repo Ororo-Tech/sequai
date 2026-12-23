@@ -1,6 +1,7 @@
 import type { EmailInviteCardProps } from "./invite-by-email-card";
 import type { InviteLinkCardProps } from "./invite-link-card";
 import type { TeamMembersTableProps } from "./team-members-table";
+import { getEntitlements } from "~/features/billing/billing-entitlements";
 import { retrieveOrganizationWithMembersAndLatestInviteLinkFromDatabaseBySlug } from "~/features/organizations/organizations-model.server";
 import type { OrganizationMembership, UserAccount } from "~/generated/client";
 import { OrganizationMembershipRole } from "~/generated/client";
@@ -74,8 +75,10 @@ export function mapOrganizationDataToTeamMemberSettingsProps({
   teamMemberTable: TeamMembersTableProps;
 } {
   const link = organization.organizationInviteLinks[0];
-  const currentSubscription = organization.subscriptions[0];
-  const maxSeats = currentSubscription?.plan.maxSeats ?? 25;
+  const { maxSeats } = getEntitlements({
+    subscription: organization.subscriptions[0],
+    trialEnd: organization.trialEnd,
+  });
   const organizationIsFull = organization.memberships.length >= maxSeats;
 
   // Exclude invites for users who are already members

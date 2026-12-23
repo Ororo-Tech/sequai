@@ -7,8 +7,6 @@ import { getTierAndIntervalForLookupKey } from "./billing-helpers";
 
 describe("getTierAndIntervalForLookupKey()", () => {
   const validCases: [string, Tier, Interval][] = [
-    [priceLookupKeysByTierAndInterval.low.monthly, "low", "monthly"],
-    [priceLookupKeysByTierAndInterval.low.annual, "low", "annual"],
     [priceLookupKeysByTierAndInterval.mid.monthly, "mid", "monthly"],
     [priceLookupKeysByTierAndInterval.mid.annual, "mid", "annual"],
     [priceLookupKeysByTierAndInterval.high.monthly, "high", "monthly"],

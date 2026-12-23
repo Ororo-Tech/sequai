@@ -104,7 +104,7 @@ This command will:
 4. Start the development server with mocks enabled
 
 You can then log in with any of the demo accounts:
-- `solo@example.com` - Solo Plan (1 seat, monthly)
+- `free@example.com` - Free plan (1 seat, 5 documents a month)
 - `team@example.com` - Team Plan (5 seats, annual)  
 - `company@example.com` - Company Plan (25 seats, monthly)
 
@@ -270,8 +270,13 @@ for their Sequai subscription.
 
 #### Subscription behaviour
 
-- Plans are a flat price per tier (Solo, Team, Company) with a monthly and
-  an annual interval and a seat cap. There is no per-seat billing.
+- There is a free plan with no row in the database: an organization is on it
+  when it has no subscription and its 14-day trial is over, or its subscription
+  has ended. It allows 1 member and 5 documents a month, and has no assistant.
+  The limits live in `FREE_PLAN_ENTITLEMENTS`
+  (`app/features/billing/billing-entitlements.ts`).
+- The two paid plans, Team and Company, are a flat price with a monthly and an
+  annual interval and a seat cap. There is no per-seat billing.
 - A new subscription starts from a Paystack checkout. The webhook
   (`subscription.create`) links it to the organization that started it.
 - Paystack can't change a subscription's plan. Switching plans is a new
@@ -441,7 +446,7 @@ Auth0, Cloudinary, Resend), you can use the mock mode. This uses
    npm run prisma:seed
    ```
    This creates three demo organizations with subscriptions:
-   - `solo@example.com` - Solo Plan (1 seat, monthly)
+   - `free@example.com` - Free plan (1 seat, 5 documents a month)
    - `team@example.com` - Team Plan (5 seats, annual)
    - `company@example.com` - Company Plan (25 seats, monthly)
 

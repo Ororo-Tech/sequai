@@ -62,7 +62,7 @@ describe("BillingSidebarCard component", () => {
     render(<RouterStub initialEntries={[path]} />);
 
     // Title and date
-    expect(screen.getByText(/company plan \(trial\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/free plan/i)).toBeInTheDocument();
     expect(
       screen.getByText(
         new RegExp(formatDate(props.trialEndDate, "MMMM dd, yyyy"), "i"),
@@ -70,7 +70,7 @@ describe("BillingSidebarCard component", () => {
     ).toBeInTheDocument();
 
     // Button text for ended trial
-    const button = screen.getByRole("button", { name: /resume subscription/i });
+    const button = screen.getByRole("button", { name: /upgrade/i });
     expect(button).toBeInTheDocument();
   });
 
@@ -96,13 +96,13 @@ describe("BillingSidebarCard component", () => {
     render(<RouterStub initialEntries={[path]} />);
 
     // Cancelled message
-    expect(screen.getByText(/subscription inactive/i)).toBeInTheDocument();
+    expect(screen.getByText(/free plan/i)).toBeInTheDocument();
     expect(
-      screen.getByText(/renew to keep using the app/i),
+      screen.getByText(/5 documents a month, 1 member/i),
     ).toBeInTheDocument();
 
     // Button text for ended trial
-    const button = screen.getByRole("button", { name: /choose plan/i });
+    const button = screen.getByRole("button", { name: /upgrade/i });
     expect(button).toBeInTheDocument();
   });
 });

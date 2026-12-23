@@ -165,6 +165,7 @@ export async function retrieveMemberCountAndLatestSubscriptionFromDatabaseByOrga
         },
       },
       subscriptions: latestSubscriptionInclude,
+      trialEnd: true,
     },
     where: { id: organizationId },
   });
