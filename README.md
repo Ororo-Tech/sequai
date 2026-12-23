@@ -232,7 +232,7 @@ This function is under the hood in `validateFormData` in
 
 Customers pay for sales through Paystack (amounts are in naira). Set
 `PAYSTACK_SECRET_KEY` to your secret key (use a test key in development) and
-point a Paystack webhook at `/api/v1/paystack/webhooks/checkout`.
+point a Paystack webhook at `/api/v1/paystack/webhooks`.
 
 ### Assistant (Anthropic)
 
@@ -252,7 +252,7 @@ for their Sequai subscription.
 1. Create a Paystack account and copy the secret key from
    Settings → API Keys & Webhooks into `PAYSTACK_SECRET_KEY`.
 2. In the same place, set the webhook URL to
-   `https://<your-domain>/api/v1/paystack/webhooks/checkout`. Locally,
+   `https://<your-domain>/api/v1/paystack/webhooks`. Locally,
    forward it with a tunnel such as `ngrok http 3001`. Requests are verified
    with an HMAC of the secret key, so there is no separate signing secret.
 3. Create the subscription plans:

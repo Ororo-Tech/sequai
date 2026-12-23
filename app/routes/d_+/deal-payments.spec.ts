@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
-import { action as paystackWebhook } from "../api+/v1+/paystack.webhooks.checkout";
+import { action as paystackWebhook } from "../api+/v1+/paystack.webhooks";
 import { action as payAction } from "./$token_.pay";
 import { createPopulatedCustomer } from "~/features/customers/customers-factories.server";
 import {
@@ -145,7 +145,7 @@ async function sendPaystackWebhook(reference: string) {
     event: "charge.success",
   });
   const request = new Request(
-    "http://localhost:3000/api/v1/paystack/webhooks/checkout",
+    "http://localhost:3000/api/v1/paystack/webhooks",
     {
       body: payload,
       headers: {
@@ -158,7 +158,7 @@ async function sendPaystackWebhook(reference: string) {
     },
   );
   const params = {};
-  const pattern = "/api/v1/paystack/webhooks/checkout";
+  const pattern = "/api/v1/paystack/webhooks";
   return await paystackWebhook({
     context: await createTestContextProvider({ params, pattern, request }),
     params,
